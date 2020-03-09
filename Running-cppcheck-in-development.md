@@ -14,7 +14,7 @@ The current version of cppcheck and its download location can be found in the CI
 The scripts provided for running cppcheck are:-
 
 | Script    | Purpose  |
-| --------- | -------  |
+|:--------- |:-------  |
 | scripts/install_cppcheck.sh | Downloads a version of cppcheck to `~/cppcheck.local` and builds it |
 | scripts/run_cppcheck.sh | Runs the specified version of cppcheck |
 
