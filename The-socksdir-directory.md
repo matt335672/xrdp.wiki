@@ -1,5 +1,5 @@
 # Introduction
-The _socksdir_ contains file sockets created by user session components. The XRDP process connects to these file sockets when a session is established, or re-established.
+The _socksdir_ contains file sockets used to link user session components together.
 
 # Contents
 The directory is currently a flat directory containing names qualified by the local X display number for the session. At the time of writing, the following sockets can be found in this directory:-
