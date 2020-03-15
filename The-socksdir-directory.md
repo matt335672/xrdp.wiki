@@ -6,12 +6,12 @@ The directory is currently a flat directory containing names qualified by the lo
 
 | File   |  Created by? | Used by? | More info  |
 |:--     | :--          | :--      | :--      |
-| `xrdpapi_$DISPLAY`                 | chansrv   | session applications | [see below](#xrdpapi_display) |
-| `xrdp_chansrv_$DISPLAY`            | chansrv   | XRDP process         | [see below](#xrdp_chansrv_display) |
-| `xrdp_chansrv_audio_in_socket_$DISPLAY`  | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
-| `xrdp_chansrv_audio_out_socket_$DISPLAY` | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
-| `xrdp_display_$DISPLAY`            | xorgxrdp module  | XRDP process         | [see below](#xrdp_display_display) |
-| `xrdp_disconnect_display_$DISPLAY` | xorgxrdp module  | session applications | [see below](#xrdp_disconnect_display_display) |
+| ``xrdpapi_$DISPLAY``                 | chansrv   | session applications | [see below](#xrdpapi_display) |
+| ``xrdp_chansrv_$DISPLAY``            | chansrv   | XRDP process         | [see below](#xrdp_chansrv_display) |
+| ``xrdp_chansrv_audio_in_socket_$DISPLAY``  | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
+| ``xrdp_chansrv_audio_out_socket_$DISPLAY`` | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
+| ``xrdp_display_$DISPLAY``            | xorgxrdp module  | XRDP process         | [see below](#xrdp_display_display) |
+| ``xrdp_disconnect_display_$DISPLAY`` | xorgxrdp module  | session applications | [see below](#xrdp_disconnect_display_display) |
 
 An up-to-date list can be found in the source file `common/xrdp_sockets.h`.
 
