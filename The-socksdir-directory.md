@@ -6,12 +6,12 @@ The directory is currently a flat directory containing names qualified by the lo
 
 | File   |  Created by? | Used by? | More info  |
 |:--     | :--          | :--      | :--      |
-| xrdpapi_$DISPLAY                 | chansrv   | session applications | [see below](#xrdpapi_display) |
-| xrdp_chansrv_$DISPLAY            | chansrv   | XRDP process         | [see below](#xrdp_chansrv_display) |
-| xrdp_chansrv_audio_in_socket_$DISPLAY  | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
-| xrdp_chansrv_audio_out_socket_$DISPLAY | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
-| xrdp_display_$DISPLAY            | xorgxrdp module  | XRDP process         | [see below](#xrdp_display_display) |
-| xrdp_disconnect_display_$DISPLAY | xorgxrdp module  | session applications | [see below](#xrdp_disconnect_display_display) |
+| `xrdpapi_$DISPLAY`                 | chansrv   | session applications | [see below](#xrdpapi_display) |
+| `xrdp_chansrv_$DISPLAY`            | chansrv   | XRDP process         | [see below](#xrdp_chansrv_display) |
+| `xrdp_chansrv_audio_in_socket_$DISPLAY`  | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
+| `xrdp_chansrv_audio_out_socket_$DISPLAY` | chansrv   | session pulseaudio server | [see below](#xrdp_chansrv_audio_)  |
+| `xrdp_display_$DISPLAY`            | xorgxrdp module  | XRDP process         | [see below](#xrdp_display_display) |
+| `xrdp_disconnect_display_$DISPLAY` | xorgxrdp module  | session applications | [see below](#xrdp_disconnect_display_display) |
 
 An up-to-date list can be found in the source file `common/xrdp_sockets.h`.
 
@@ -31,11 +31,11 @@ This socket is connected to by the XRDP process. It carries RDP data between XRD
 
 ## xrdp_disconnect_display_$DISPLAY
 This socket is only present for Xorg-based sessions.
-This socket can be used to disconnect a session. It is used by the sesman `dis` tool.
+This socket can be used to disconnect a session. It is used by `xrdp-dis(1)`.
 
 # Directory permissions
 In order to create the sockets, the directory needs to be writeable by:-
-* The user session component `chansrv`
+* The user session component chansrv (see `xrdp-chansrv(8)`)
 * The Xorg X server for Xorg-based sessions only.
 
 The directory (and the sockets) need to be readable and readable by:-
