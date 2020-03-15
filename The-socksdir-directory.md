@@ -19,7 +19,7 @@ An up-to-date list can be found in the source file `common/xrdp_sockets.h`.
 Socket used for communicating with chansrv by libxrdpapi applications (e.g. `vrplayer`)
 
 ## xrdp_chansrv_$DISPLAY
-This socket is connected to by the XRDP process. It carries virtual channel data between XRDP and chansrv.
+This socket is connected to by the XRDP process (`xrdp(8)`). It carries virtual channel data between XRDP and chansrv.
 
 ## xrdp_chansrv_audio_*
 These sockets are connected to by the pulseaudio server in the user's session.
