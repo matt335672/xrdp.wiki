@@ -6,7 +6,7 @@ The directory is currently a flat directory containing names qualified by the lo
 
 | File   |  Created by? | Purpose  |
 |:--     | :--          | :--      |
-| xrdpapi_$DISPLAY                       | chansrv   | Socket used for communicating with chansrv by libxrdpapi applications (e.g. `vrplayer`) |
+| xrdpapi_$DISPLAY                       | chansrv   | [more ino](#xrdpapi) |
 | xrdp_chansrv_$DISPLAY                  | chansrv   | Socket used by the XRDP process to connect to chansrv |
 | xrdp_chansrv_audio_in_socket_$DISPLAY  | chansrv   | Used to carry audio from session   |
 | xrdp_chansrv_audio_out_socket_$DISPLAY | chansrv   | Used to carry audio to session     |
@@ -14,3 +14,6 @@ The directory is currently a flat directory containing names qualified by the lo
 | xrdp_disconnect_display_$DISPLAY       | xorgxrdp module (if used)  | Used by the sesman `dis` tool to disconnect a session |
 
 An up-to-date list can be found in the source file `common/xrdp_sockets.h`.
+
+## xrdpapi
+Socket used for communicating with chansrv by libxrdpapi applications (e.g. `vrplayer`)
