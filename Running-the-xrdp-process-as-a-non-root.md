@@ -2,7 +2,7 @@
 ## Scope
 This information applies to version 0.9.13 of XRDP in a standard configuration with `xrdp` and `xrdp-sesman` daemons.
 
-A default build and install of XRDP will run the xrdp-sesman(8)` and `xrdp(8)` daemons as root. `xrdp-sesman` needs to run as root, as it is responsible for user session management. However, it is possible for the `xrdp` process to be run as a non-privileged user if the XRDP software is packaged appropriately. This reduces the damage which could be caused by an exploitable security flaw in `xrdp` at the expense of increased installation complexity.
+A default build and install of XRDP will run the `xrdp-sesman(8)` and `xrdp(8)` daemons as root. `xrdp-sesman` needs to run as root, as it is responsible for user session management. However, it is possible for the `xrdp` process to be run as a non-privileged user if the XRDP software is packaged appropriately. This reduces the damage which could be caused by an exploitable security flaw in `xrdp` at the expense of increased installation complexity.
 
 ## Previous work
 The Debian package `xrdp` implements this functionality, and this Wiki page is more-or-less a summary of how it is done.
