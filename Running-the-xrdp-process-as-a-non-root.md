@@ -15,7 +15,7 @@ The `xrdp` daemon needs to be able to do the following of note:-
 2. (if not run in the foreground) [Create the PID file](#create_the_pid_file)
 3. Connect to `xrdp-sesman` to authenticate the user. Normally `xrdp-sesman` listens on the TCP port `localhost:3350`, and no special permissions are required to connect to it. 
 4. (following user authentication) [Connect to the `xrdp-chansrv(8)`](#connect_to_xrdp_chansrv) process running inside the user session.
-5. (following user authentication) Connect to the X backend (Xvnc or Xorg) process.
+5. (following user authentication) [Connect to the X server](#connect_to_the_x_server) (Xvnc or Xorg) process.
 
 ## Read TLS files
 By default the TLS certificate and private key are read from `/etc/xrdp/cert.pem` and `/etc/xrdp/key.pem` respectively, although other locations can be configured in `/etc/xrdp/xrdp.ini`.
@@ -31,3 +31,8 @@ The log file is configured in `/etc/rdp/xrdp.ini`. A path can be specified for t
 The PID file is written in the directory `${localstatedir}/run`, where `${localstatedir}` is configured at compile time.
 
 ## Connect to xrdp-chansrv
+The `xrdp-chansrv` process creates listening sockets in the [socksdir directory](The-socksdir-directory). The `xrdp` daemon needs to be able to see these to create a connection with `xrdp-chansrv`.
+
+## Connect to the X server
+If `Xvnc` is used the connection is made over a standard socket. No special permissions are required for this.
+If `Xorg` is used, the `Xorg` server creates a listening socket in the [socksdir directory](The-socksdir-directory). The `xrdp` daemon needs to be able to see this to connect to `Xorg`.
