@@ -10,15 +10,24 @@ The Debian package `xrdp` implements this functionality, and this Wiki page is m
 # Accesses required by the xrdp daemon
 The `xrdp` daemon needs to be able to do the following of note:-
 1. Listen on the TCP port configured in `/etc/rdp/xrdp.ini` (normally 3389). This does not normally need special privilege.
-1. Access the server TLS certificate
+1. [Read the server TLS certificate and private key](#read_tls_files).
 1. [Write to the log file](#write_to_the_log_file)
 2. (if not run in the foreground) [Create the PID file](#create_the_pid_file)
-3. Connect to `xrdp-sesman` to authenticate the user.
-4. (following authentication) Connect to the `xrdp-chansrv(8)` process running inside the user session.
-5. (following authentication) Connect to the X backend (Xvnc or Xorg) process.
+3. Connect to `xrdp-sesman` to authenticate the user. Normally `xrdp-sesman` listens on the TCP port `localhost:3350`, and no special permissions are required to connect to it. 
+4. (following user authentication) [Connect to the `xrdp-chansrv(8)`](#connect_to_xrdp_chansrv) process running inside the user session.
+5. (following user authentication) Connect to the X backend (Xvnc or Xorg) process.
+
+## Read TLS files
+By default the TLS certificate and private key are read from `/etc/xrdp/cert.pem` and `/etc/xrdp/key.pem` respectively, although other locations can be configured in `/etc/xrdp/xrdp.ini`.
+
+The TLS certificate doesn't really need reads to be restricted, as the certificate is freely provided to any connecting client which asks for it anyway.
+
+However, it is important that the private key is only readable by the `xrdp` daemon. When `xrdp` is run as root, this file is owned by root, and the permissions mask is set to 0600.
 
 ## Write to the log file
 The log file is configured in `/etc/rdp/xrdp.ini`. A path can be specified for this, but if one is not, the path defaults to `${localstatedir}/log`, where `${localstatedir}` is configured at compile time.
 
 ## Create the PID file
 The PID file is written in the directory `${localstatedir}/run`, where `${localstatedir}` is configured at compile time.
+
+## Connect to xrdp-chansrv
