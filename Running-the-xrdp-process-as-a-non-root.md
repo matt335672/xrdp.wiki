@@ -36,3 +36,24 @@ The `xrdp-chansrv` process creates listening sockets in the [socksdir directory]
 ## Connect to the X server
 If `Xvnc` is used the connection is made over a standard socket. No special permissions are required for this.
 If `Xorg` is used, the `Xorg` server creates a listening socket in the [socksdir directory](The-socksdir-directory). The `xrdp` daemon needs to be able to see this to connect to `Xorg`.
+
+# Debian implementation
+This section describes how xrdp-0.9.9-1 is packaged for Debian 10 to allow `xrdp` to be run as a non-root user.
+## Creation of non-root user
+The `postinst` dpkg script creates a user `xrdp` using the following command:-
+```
+adduser \
+	--quiet --system --group --no-create-home \
+	--disabled-password --disabled-login \
+	--home /run/xrdp xrdp
+```
+## Read TLS files
+
+## Write to the log file
+
+## Create the PID file
+
+## Connect to xrdp-chansrv
+
+## Connect to the X server
+
