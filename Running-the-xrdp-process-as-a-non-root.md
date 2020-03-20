@@ -12,7 +12,7 @@ The `xrdp` daemon needs to be able to do the following of note:-
 | Function         | Comment | Debian implementation |
 |:-----------------|:------- |:--------------------- |
 | Listen on the TCP port configured in `/etc/rdp/xrdp.ini` (normally 3389) |This does not normally need special privilege |  |
-| Read the server TLS certificate and private key | [see below](#read_tls_files) | [see below](#read_tls_files_1) | 
+| Read the server TLS certificate and private key | [see below](#read-tls-files) | [see below](#read_tls-files-1) | 
 | Write to the log file | [see below](#write_to_the_log_file-1) | [see below](#write_to_the_log_file-2) |
 | (if not run in the foreground) Create the PID file | [see below](#create_the_pid_file-1) |  [see below](#create_the_pid_file-2) |
 | Connect to `xrdp-sesman` to authenticate the user | Normally `xrdp-sesman` listens on a local TCP port and no special permissions are required to connect to it | |
