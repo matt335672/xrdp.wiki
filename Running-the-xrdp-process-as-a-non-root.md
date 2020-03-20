@@ -12,12 +12,12 @@ The `xrdp` daemon needs to be able to do the following of note:-
 | Function         | Comment | Debian implementation |
 |:-----------------|:------- |:--------------------- |
 | Listen on the TCP port configured in `/etc/rdp/xrdp.ini` (normally 3389) |This does not normally need special privilege |  |
-| Read the server TLS certificate and private key | [see below](#read-tls-files) | [see below](#read_tls-files-1) | 
-| Write to the log file | [see below](#write_to_the_log_file-1) | [see below](#write_to_the_log_file-2) |
+| Read the server TLS certificate and private key | [see below](#read-tls-files) | [see below](#read-tls-files-1) | 
+| Write to the log file | [see below](#write-to-the-log-file) | [see below](#write-to-the-log-file-1) |
 | (if not run in the foreground) Create the PID file | [see below](#create_the_pid_file-1) |  [see below](#create_the_pid_file-2) |
 | Connect to `xrdp-sesman` to authenticate the user | Normally `xrdp-sesman` listens on a local TCP port and no special permissions are required to connect to it | |
-| (following user authentication) Connect to the `xrdp-chansrv(8)` process running inside the user session. | [see below](#connect_to_xrdp_chansrv-1) | [see below](#connect_to_xrdp_chansrv-2) |
-| (following user authentication) Connect to the X server (Xvnc or Xorg) process | [see below](#connect_to_the_x_server-1) |[see below](#connect_to_the_x_server-2) |
+| (following user authentication) Connect to the `xrdp-chansrv(8)` process running inside the user session. | [see below](#connect-to-xrdp-chansrv) | [see below](#connect-to-xrdp-chansrv-1) |
+| (following user authentication) Connect to the X server (Xvnc or Xorg) process | [see below](#connect-to-the-x-server) |[see below](#connect-to-the-x-server-1) |
 
 ## Read TLS files
 By default the TLS certificate and private key are read from `/etc/xrdp/cert.pem` and `/etc/xrdp/key.pem` respectively, although other locations can be configured in `/etc/xrdp/xrdp.ini`.
