@@ -54,7 +54,7 @@ The Debian `xrdp` package has a dependency on the `ssl-cert` package. The instal
 
 The private key created by `ssl-cert` is owned by `root:ssl-cert` with a protection mask of 0640. This allows members of the `ssl-cert` group to access the private key.
 
-The Debian packagers have taken the choice to not automate adding the `xrdp` user to the `ssl-cert` group - see Debian bug 860890](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=860890). So in order to Debian administrators to use TLS with `xrdp`, the following command needs to be entered manually:-
+The Debian packagers have taken the choice to not automate adding the `xrdp` user to the `ssl-cert` group - see Debian bug #[860890](https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=860890). So in order to Debian administrators to use TLS with `xrdp`, the following command needs to be entered manually:-
 
 ```
 sudo usermod -a -G ssl-cert xrdp
