@@ -72,7 +72,8 @@ This Bourne shell script takes the following actions:-
 Interestingly, immediately after this script runs, the `RuntimeDirectory` script systemd directive (see systemd.exec(5)) changes the following:-
 * ownership of `/var/run/xrdp` to `xrdp:xrdp`
 * protection mask of `/var/run/xrdp` to 0775.
-* ownership of '/var/run/xrdp/socksdir' to `xrdp:xrdp`.
+* ownership of `/var/run/xrdp/socksdir` to `xrdp:xrdp`.
+
 This does not affect the operation of the XRDP sub-system. Some tidying up could possibly be done here.
  
 ## Read TLS files
