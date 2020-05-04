@@ -41,38 +41,49 @@ or
 
 This instruction also should be applicable to the Ubuntu family.
 
+It is assumed the user you are using has `sudo` access to install packages where required.
+
 ### Prerequisites
 
-Some build tools and package development tools are required. Make sure install
-the tools.
+Some build tools and package development tools are required. Make sure these are installed:-
 
-    apt install build-essential dpkg-dev
+```bash
+sudo apt install build-essential dpkg-dev libpulse-dev
+```
 
 ### Prepare & build
 
 Install pulseaudio and requisite packages to build pulseaudio.
 
-    apt install pulseaudio
-    apt build-dep pulseaudio
+```bash
+sudo apt install pulseaudio
+sudo apt build-dep pulseaudio
+```
+Fetch the pulseaudio source. You'll see `pulseaudio-<version>` directory in your
+current directory. The rest of this instruction uses 11.1 for the version, but your version may be different.
 
-Fetch the pulseaudio source. You'll see `pulseaudio-11.1` directory in your
-current directory.
+```bash
+apt source pulseaudio
+```
 
-    apt source pulseaudio
+Enter into the directory and configure the pulseaudio package.
 
-Enter into the directory and build the pulseaudio package.
+```bash
+cd pulseaudio-11.1
+./configure
+cd ..
 
-    cd pulseaudio-11.1
-    ./configure
+```
+Finally, let's build xrdp source / sink modules. In the command below, do not use a relative path for the PULSE_DIR - use an absolute path.
 
-Finally, let's build xrdp source / sink modules. You'll have two .so files
-`module-xrdp-sink.so` and `module-xrdp-source.so`.
+```
+git clone https://github.com/neutrinolabs/pulseaudio-module-xrdp.git
+cd pulseaudio-module-xrdp
+./bootstrap && ./configure PULSE_DIR=/path/to/pulseaudio-11.1
+make
+```
 
-    git clone https://github.com/neutrinolabs/pulseaudio-module-xrdp.git
-    cd pulseaudio-module-xrdp
-    ./bootstrap && ./configure PULSE_DIR=/path/to/pulseaudio-11.1
-    make
-
+You'll have two .so files `module-xrdp-sink.so` and `module-xrdp-source.so`.
 ### Notes 
 
 Ubuntu 18.04 with xrdp 0.9.5 will not have ```xrdp-sink``` device appear unless ```/etc/xrdp/pulse/default.pa``` is replaced with the following content:
