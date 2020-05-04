@@ -60,27 +60,25 @@ sudo apt install pulseaudio
 sudo apt build-dep pulseaudio
 ```
 
-Create a working directory, and fetch the pulseaudio source into it. The `apt` command creates a directory called `pulseaudio-<version>`. The version can change depending on your operating system. To avoid confusion for these instructions we'll rename the directory to remove the version:-
+Create a fresh working directory, and fetch the pulseaudio source into it. The source will be created in a directory under the working directory:-
 
 ```bash
 mkdir ~/src
 cd ~/src
 apt source pulseaudio
-mv pulseaudio-* pulseaudio-src`
 ```
 
-Enter into the directory, save its name for later, and configure the pulseaudio package.
+Enter into the new directory, save its name for later, and configure the pulseaudio package. Then move back to the working directory.
 
 ```bash
-cd pulseaudio-src
+cd pulseaudio-*
 PULSE_DIR=`pwd`
 ./configure
 cd ..
-
 ```
 Finally, let's fetch the source and build xrdp source / sink modules
 
-```
+```bash
 git clone https://github.com/neutrinolabs/pulseaudio-module-xrdp.git
 cd pulseaudio-module-xrdp
 ./bootstrap && ./configure PULSE_DIR=$PULSE_DIR
