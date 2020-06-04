@@ -1,7 +1,7 @@
 **Note:** This page describes a feature currently in the development branch of XRDP.
 
 # Description
-The Xvnc backend is used to connect _xrdp(8)_ to VNC servers which use the RFB protocol.
+The Xvnc backend is used to connect `xrdp(8)` to VNC servers.
 
 From version v0.x.y of XRDP, the following features are supported by the Xvnc backend:-
 - multi-monitor (multi-head) support.
@@ -9,8 +9,8 @@ From version v0.x.y of XRDP, the following features are supported by the Xvnc ba
 
 These features will only be available if they are also supported by the VNC server
 
-# VNC servers
-At the moment, the only known VNC server which supports these features is TigerVNC (version 1.3.0 and later).
+# VNC servers supporitng multi-monitor
+At the time of writing, the only known VNC server which supports these features is TigerVNC (version 1.3.0 and later).
 
 # Resize behaviour
 ## Connecting (or reconnecting) to a VNC server supporting multi-monitor
@@ -29,7 +29,7 @@ The previous version of XRDP, where different sessions are created for different
 ## Disabling server resize with TigerVNC
 If you are using TigerVNC and you do not wish to have the server resize to the client, you will probably to set `disabled_encodings_mask=1` for the connection in `xrdp.ini`.
 
-TigerVNC accepts a command-line argument `-AcceptSetDesktopSize=0` which should also disable this feature. This is the preferred method, but at the time of writing you need a development version of TigerVNC to use this. See [TigerVNC/tigervnc#1036](https://github.com/TigerVNC/tigervnc/pull/1036) for more details
+TigerVNC accepts a command-line argument `-AcceptSetDesktopSize=0` which should also disable this feature. This is the preferred method, but at the time of writing you need a development version of TigerVNC to use this. See [TigerVNC/tigervnc#1036](https://github.com/TigerVNC/tigervnc/pull/1036) for technical details
 
 ## References
 - [RFC6143](https://tools.ietf.org/html/rfc6143) [March 2011] The Remote Framebuffer Protocol
