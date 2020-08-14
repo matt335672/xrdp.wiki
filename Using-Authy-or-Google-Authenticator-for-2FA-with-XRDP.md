@@ -12,8 +12,14 @@ The reader is assumed to have a fresh copy of CentOS 8 available with the follow
 - The GNOME desktop is installed
 - The `epel-release` RPM has been installed
 - The `xrdp` and `xrdp-selinux` RPMs are installed from EPEL.
+- The system is provisioned with time via chrony or NTP so that time-based authentication can be used.
 
 # Theory of operation
+## TOTP
+TOTP is described well in [Wikipedia](https://en.wikipedia.org/wiki/Time-based_One-time_Password_algorithm).
+
+zzzz start here
+
 ## The PAM stack
 Currently XRDP is not natively 2FA-aware. However it is possible to implement 2FA in the software layers under XRDP.
 
