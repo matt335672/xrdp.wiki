@@ -15,17 +15,23 @@ The reader is assumed to have a fresh copy of CentOS 8 available with the follow
 - The system is provisioned with time via chrony or NTP so that time-based authentication can be used.
 
 # Theory of operation
-## TOTP
-TOTP is described well in [Wikipedia](https://en.wikipedia.org/wiki/Time-based_One-time_Password_algorithm).
+## Technical details
+### TOTP
+In essence, TOTP allows a user to authenticate to a service by using a code which is only valid for a few tens of seconds. In order for this code to be generated and accepted, the user and the service must share two data items:-
+- A secret key
+- The current time
 
-zzzz start here
+Because the code is only valid for a short period of time, it is of little use to a 3rd party which learns its value.
 
-## The PAM stack
+TOTP is described further in [Wikipedia](https://en.wikipedia.org/wiki/Time-based_One-time_Password_algorithm).
+
+### PAM
 Currently XRDP is not natively 2FA-aware. However it is possible to implement 2FA in the software layers under XRDP.
 
 The implementation is made in the PAM stack. This is the software stack which sits under most Linux applications, and is responsible for providing authentication services. PAM is extensively described elsewhere, including Wikipedia. If you are not familiar with it, a good place to start is A.P Lawrence's [understanding PAM](https://www.aplawrence.com/Basics/understandingpam.html) page.
 
+### The google-authenticator RPM
+
 ## Process overview
 
 - Before using 2FA, the user has gone through a process 
-## The google-authenticator RPM
