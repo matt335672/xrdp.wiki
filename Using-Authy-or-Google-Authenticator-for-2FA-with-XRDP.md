@@ -1,9 +1,9 @@
 # Introduction
-This page details how to use the Authy mobile phone app to provide a second factor when logging in to an XRDP system.
+This page details how to use the Authy mobile phone app to provide a second factor when logging in to a Linux-based XRDP system.
 
 Although this guide uses Authy the guide should be equally applicable to the Google Authenticator app, or any other app which supports TOTP password generation.
 
-This guide is applicable to all v0.9.x XRDP versions. At the time-of-writing the current version of XRDP is v0.9.13.1.
+This guide is applicable to all v0.9.x XRDP versions. At the time-of-writing the current version of XRDP is v0.9.13.1. These version of XRDP are not natively 2FA-aware. However it is possible to use feature of the Linux 'PAM stack' to work around this. This is explained further below.
 
 ## Audience
 The reader should be aware of what two-factor authentication (2FA) is, and why it is becoming increasingly important.
@@ -37,7 +37,6 @@ PAM is the software stack which sits under most Linux applications, and is respo
 
 If you are not familiar with it, a good place to start is A.P Lawrence's [understanding PAM](https://www.aplawrence.com/Basics/understandingpam.html) page.
 
-The current version of XRDP is not natively 2FA-aware. However it is possible to use PAM to work around this.
 
 ### google-authenticator-libpam
 This software consists of the following items:-
