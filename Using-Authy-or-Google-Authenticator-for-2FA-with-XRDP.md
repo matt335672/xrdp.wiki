@@ -12,20 +12,12 @@ An effort has been made to explain other concepts along the way. This may make t
 
 CentOS 8.2.2004 is used as an example, but the method should be readily adaptable to other distros.
 
-The author has only tested with guide with local users. However, there is no reason why it should not work in Enterprise environments, with domain users provided via SSSD or otherwise. In these environments be aware that NFS home directories introduce significant technical challenges. These are not further considered here. 
+The author has only tested with guide with local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. In these environments be aware that NFS home directories introduce significant technical challenges. These are not further considered here. 
 
 This guide focuses exclusively on XRDP. However, supporting other login methods using the same technique and the same secret key is relatively simple once you understand the concepts in this guide.
 
-## Example pre-requisites
-The reader is assumed to have a fresh copy of CentOS 8 available with the following features:-
-- The GNOME desktop is installed
-- The `epel-release` RPM has been installed
-- The `xrdp` and `xrdp-selinux` RPMs are installed from EPEL.
-- The system is provisioned with time via chrony or NTP so that time-based authentication can be used.
-- Home directories are unencrypted and writeable.
-
 # Theory of operation
-## Technical details
+## Technical terms and details
 ### OTP
 An OTP or 'one-time password' is a password which is only valid for a single use.
 
@@ -64,7 +56,20 @@ For CentOS 8 users, version 1.07 of this software is packaged in the EPEL `googl
 
 ## Process overview
 - Check the target systems are configured normally.
-- Take a copy of the working `/etc/pam.d/xrdp-sesman` for fallback purposes.
-- Edit `/etc/pam.d/xrdp-sesman` to implement support for the Google authenticator PAM module.
-- Have each user log in, set up their TOTP secret key and test.
+- Take a copy of the working `/etc/pam.d/xrdp-sesman` for fault-finding purposes.
+- Edit `/etc/pam.d/xrdp-sesman` to implement support for the Google authenticator PAM module as follows:-
+   - Add the `pam_google_authenticator.so ` module to the `auth` section, configured with `nullok` and `forward_pass`.
+   - Add the `use_first_pass` option to other PAM auth modules which process the user's password
+- Have each user log in and set up their TOTP secret key.
+- Test user logins using their standard password with Authy-generated codes appended.
+
+# Worked example
+
+## Example pre-requisites
+The reader is assumed to have a fresh copy of CentOS 8 available with the following features:-
+- The GNOME desktop is installed
+- The `epel-release` RPM has been installed
+- The `xrdp` and `xrdp-selinux` RPMs are installed from EPEL.
+- The system is provisioned with time via chrony or NTP so that time-based authentication can be used.
+- Home directories are unencrypted and writeable.
 
