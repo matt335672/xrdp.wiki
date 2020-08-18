@@ -54,6 +54,8 @@ More details on this software can be found in the module README.md, the latest v
 For CentOS 8 users, version 1.07 of this software is packaged in the EPEL `google-authenticator` RPM.
 
 ## Data flow
+This diagram shows the mail dataflows involved in the authentication process.
+The user logging in is a local user with a password stored in `/etc/shadow`.
 [[images/ga.png]]
 
 ## Process overview
