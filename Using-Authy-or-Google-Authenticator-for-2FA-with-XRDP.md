@@ -123,3 +123,4 @@ The approach we take here is:-
 - Copy `gdm-password` to `gdm-password-ga`. Within this file change references to `password-auth` to `password-auth-ga`.
 
 This gives us the following arrangement:-
+[[images/pamfiles2.png]]
