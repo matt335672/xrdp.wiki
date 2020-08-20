@@ -138,4 +138,17 @@ sudo cp /etc/pam.d/password-auth /etc/pam.d/password-auth-ga
 ### Changes to xrdp-sesman
 Edit `/etc/pam.d/xrdp-sesman`. dd the line to call the Google Authenticator PAM module, and replace references to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
 
+<pre>
+%PAM-1.0
+# Generic Fedora config
+#auth       include      password-auth
+#account    include      password-auth
+#password   include      password-auth
+#session    include      password-auth
 
+# Gnome specific Fedora config <b>with GA support</b>
+auth       include      gdm-password<b>-ga</b>
+account    include      gdm-password<b>-ga</b>
+password   include      gdm-password<b>-ga</b>
+session    include      gdm-password<b>-ga</b>
+</pre>
