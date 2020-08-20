@@ -111,8 +111,6 @@ As shipped the `password-auth` stanzas are enabled. to get GNOME keyring working
 
 [[images/pamfiles1.png]]
 
-![Test](https://github.com/matt335672/xrdp/wiki/images/pamfiles1.png)
-
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
 As previously described, we need make the following changes to the `auth` module type:-
 - Include `pam_google_authenticator.so`
@@ -122,8 +120,22 @@ The first of these is straightforward. The second is however not so straightforw
 
 The approach we take here is:-
 - Copy the `password-auth` file (or rather the file it links to) to a new PAM file called `password-auth-ga`. Within this file we add `use_first_pass` as appropriate.
-- Copy `gdm-password` to `gdm-password-ga`. Within this file change references to `password-auth` to `password-auth-ga`.
+- Copy `gdm-password` to `gdm-password-ga`. Within this file change references to `password-auth` to `password-auth-ga`. Also add the necessary call to `pam_google_authenticator.so`
 
 This gives us the following arrangement:-
 
 [[images/pamfiles2.png]]
+
+Note that future changes made to the system with `authselect` or `authconfig` may change `password-auth` but will NOT change `password-auth-ga`. You will have to make any necessary changes to this file manually.
+
+## Implementing the PAM changes
+
+```bash
+sudo cp /etc/pam.d/gdm-password /etc/pam.d/gdm-password-ga
+sudo cp /etc/pam.d/password-auth /etc/pam.d/password-auth-ga
+```
+
+### Changes to xrdp-sesman
+Edit `/etc/pam.d/xrdp-sesman`. dd the line to call the Google Authenticator PAM module, and replace references to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
+
+
