@@ -64,12 +64,19 @@ The user logging in is a local user with a password stored in `/etc/shadow`.
 
 ## Process overview
 - Check the target systems are configured normally.
+- Have each user log in and set up their TOTP secret key.
 - Edit `/etc/pam.d/xrdp-sesman` to implement support for the Google authenticator PAM module as follows:-
    - Add the `pam_google_authenticator.so ` module to the `auth` section, configured with `forward_pass`.
    - Add the `use_first_pass` option to other PAM auth modules which process the user's password
-- Have each user log in and set up their TOTP secret key.
 - Test user logins using their standard password with Authy-generated codes appended.
 
+## Limitations
+The documentation for Google Authenticator suggests that it is possible to set up the PAM module to ignore users who haven't configured their secret key yet with the `nullok` option. This would mkae it trivial for the system administrator to set up PAM to allow both 2FA and password-only users on the same system.
+
+Sadly, the `nullok` option doesn't play well with the `forward_pass` option at the time of writing. If the user has no secret key configured, `nullok` allows the PAM authentication sequence to continue, but in this case it will not honour the `forward_pass` option.
+
+In other words, it is not simple to configure only a subset of users to log in with 2FA over XRDP. It is possible using group memberships and PAM but this is outside the scope of this article.
+ 
 # CentOS 8 example
 
 ## Example pre-requisites
@@ -117,12 +124,8 @@ The `qrencode-libs` package allows QR codes to be displayed during the user conf
 
 ```
 ## Configuring users
-Setting up users with Authy before configuring PAM is the most straightforward way to proceed.
+To set up their secret keys, each user now needs access to their Authy app, and a command-line login.
 
-It is possible to configure PAM to allow users without an Authy token to log in as well as users with Authy tokens. This allows for an easier migration, but configuring PAM to allow this is not for the faint-hearted and can easily be gotten wrong.
-
-
-zzzzz continue here.
 
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
 As previously described, we need make the following changes to the `auth` module type:-
@@ -203,6 +206,11 @@ password   include      gdm-password
 session    include      gdm-password
 </pre>
 
+## Making sesman aware of the changes
+Changes to the PAM stack are effective immediately. You do not need to restart the system or `xrdp-sesman`.
+
+## Testing
+Users should now be able to log in over XRDP by entering their passwords immediately followed by Authy OTP codes in the XRDP login-screen password field.
+
 ## Backing out
 To revert to the old PAM stack, we simply need to revert the one-line change to `/etc/pam.d/xrdp-sesman`
-
