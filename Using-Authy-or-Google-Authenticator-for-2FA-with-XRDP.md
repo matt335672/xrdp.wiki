@@ -57,9 +57,6 @@ Importantly, other PAM modules which support the `use_first_pass` option will ne
 - pam_unix
 - pam_userdb
 
-### nullok option
-Another useful module `pam_google_authenticator.so` option which we make user of here is `nullok`. This allows users who have not yet configured OTP to log in. 
-
 ## Data flow
 This diagram shows the main dataflows involved in the authentication process.
 The user logging in is a local user with a password stored in `/etc/shadow`.
@@ -68,7 +65,7 @@ The user logging in is a local user with a password stored in `/etc/shadow`.
 ## Process overview
 - Check the target systems are configured normally.
 - Edit `/etc/pam.d/xrdp-sesman` to implement support for the Google authenticator PAM module as follows:-
-   - Add the `pam_google_authenticator.so ` module to the `auth` section, configured with `nullok` and `forward_pass`.
+   - Add the `pam_google_authenticator.so ` module to the `auth` section, configured with `forward_pass`.
    - Add the `use_first_pass` option to other PAM auth modules which process the user's password
 - Have each user log in and set up their TOTP secret key.
 - Test user logins using their standard password with Authy-generated codes appended.
@@ -111,6 +108,22 @@ As shipped the `password-auth` stanzas are enabled. to get GNOME keyring working
 
 [[images/pamfiles1.png]]
 
+## Install software
+Install the necessary software:-
+```bash
+sudo dnf install google-authenticator qrencode-libs
+```
+The `qrencode-libs` package allows QR codes to be displayed during the user configuration process which normally makes things easier. If you don't want to configure Authy using QR codes, this can be omitted. 
+
+```
+## Configuring users
+Setting up users with Authy before configuring PAM is the most straightforward way to proceed.
+
+It is possible to configure PAM to allow users without an Authy token to log in as well as users with Authy tokens. This allows for an easier migration, but configuring PAM to allow this is not for the faint-hearted and can easily be gotten wrong.
+
+
+zzzzz continue here.
+
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
 As previously described, we need make the following changes to the `auth` module type:-
 - Include `pam_google_authenticator.so`
@@ -136,24 +149,6 @@ sudo cp /etc/pam.d/gdm-password /etc/pam.d/gdm-password-ga
 sudo cp /etc/pam.d/password-auth /etc/pam.d/password-auth-ga
 ```
 
-### Changes to xrdp-sesman
-Edit `/etc/pam.d/xrdp-sesman`. Replace the `auth` reference to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
-
-<pre>
-%PAM-1.0
-# Generic Fedora config
-#auth       include      password-auth
-#account    include      password-auth
-#password   include      password-auth
-#session    include      password-auth
-
-# Gnome specific Fedora config <b><u>(auth stanza with GA)</u></b>
-auth       include      gdm-password<b><u>-ga</u></b>
-account    include      gdm-password
-password   include      gdm-password
-session    include      gdm-password
-</pre>
-
 ### Changes to gdm-password-ga
 Edit `/etc/pam.d/gdm-password-ga` and make the following changes:-
 1. Add some kind of comment at the top describing what the file is.
@@ -164,7 +159,7 @@ This will give us something like the following:-
 
 <pre>
 <b><u># See https://github.com/neutrinolabs/xrdp/wiki/Using-Authy-or-Google-Authenticator-for-2FA-with-XRDP
-auth        required      pam_google_authenticator.so nullok forward_pass</u></b>
+auth        required      pam_google_authenticator.so forward_pass</u></b>
 auth     [success=done ignore=ignore default=bad] pam_selinux_permit.so
 auth        substack      password-auth<b><u>-ga</u></b>
 auth        optional      pam_gnome_keyring.so
@@ -189,3 +184,25 @@ auth        requisite                                    pam_succeed_if.so uid >
 auth        sufficient                                   pam_sss.so <b><del>forward_pass</del> <u>use_first_pass</u></b>
 auth        required                                     pam_deny.so
 </pre>
+
+### Changes to xrdp-sesman
+Finally, edit `/etc/pam.d/xrdp-sesman`. Replace the single `auth` reference to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
+
+<pre>
+%PAM-1.0
+# Generic Fedora config
+#auth       include      password-auth
+#account    include      password-auth
+#password   include      password-auth
+#session    include      password-auth
+
+# Gnome specific Fedora config <b><u>(auth stanza with GA)</u></b>
+auth       include      gdm-password<b><u>-ga</u></b>
+account    include      gdm-password
+password   include      gdm-password
+session    include      gdm-password
+</pre>
+
+## Backing out
+To revert to the old PAM stack, we simply need to revert the one-line change to `/etc/pam.d/xrdp-sesman`
+
