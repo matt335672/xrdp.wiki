@@ -96,7 +96,7 @@ The file `/etc/pam.d/xrdp-sesman` will look like this for a system which support
 #password   include      password-auth
 #session    include      password-auth
 
-# Gnome specific Fedora config (auth stanza with GA)
+# Gnome specific Fedora config
 auth       include      gdm-password
 account    include      gdm-password
 password   include      gdm-password
@@ -147,7 +147,7 @@ Edit `/etc/pam.d/xrdp-sesman`. Replace the `auth` reference to `gdm-password` wi
 #password   include      password-auth
 #session    include      password-auth
 
-# Gnome specific Fedora config <b><u>with GA support</u></b>
+# Gnome specific Fedora config <b><u>(auth stanza with GA)</u></b>
 auth       include      gdm-password<b><u>-ga</u></b>
 account    include      gdm-password
 password   include      gdm-password
@@ -156,10 +156,10 @@ session    include      gdm-password
 
 ### Changes to gdm-password-ga
 Edit `/etc/pam.d/gdm-password-ga` and make the following changes:-
-1. Add some kindo of comment at the top describing what the file is.
+1. Add some kind of comment at the top describing what the file is.
 2. Delete all the module types other than `auth`
 3. Add a call to `pam_google_authenticator.so` as the first item .
-4. Replace references to `password-auth` with `password-auth-ga`.
+4. Replace the reference to `password-auth` with `password-auth-ga`.
 This will give us something like the following:-
 
 <pre>
