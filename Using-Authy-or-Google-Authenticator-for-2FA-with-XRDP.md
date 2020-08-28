@@ -71,7 +71,7 @@ The user logging in is a local user with a password stored in `/etc/shadow`.
 - Test user logins using their standard password with Authy-generated codes appended.
 
 ## Limitations
-The documentation for Google Authenticator suggests that it is possible to set up the PAM module to ignore users who haven't configured their secret key yet with the `nullok` option. This would mkae it trivial for the system administrator to set up PAM to allow both 2FA and password-only users on the same system.
+The documentation for Google Authenticator suggests that it is possible to set up the PAM module to ignore users who haven't configured their secret key yet with the `nullok` option. This would make it trivial for the system administrator to set up PAM to allow both 2FA and password-only users on the same system.
 
 Sadly, the `nullok` option doesn't play well with the `forward_pass` option at the time of writing. If the user has no secret key configured, `nullok` allows the PAM authentication sequence to continue, but in this case it will not honour the `forward_pass` option.
 
@@ -125,6 +125,7 @@ The `qrencode-libs` package allows QR codes to be displayed during the user conf
 ```
 ## Configuring users
 To set up their secret keys, each user now needs access to their Authy app, and a command-line login.
+
 
 
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
