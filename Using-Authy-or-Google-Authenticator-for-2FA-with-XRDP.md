@@ -120,9 +120,10 @@ The first of these is straightforward. The second is however not so straightforw
 
 The approach we take here is:-
 - Copy the `password-auth` file (or rather the file it links to) to a new PAM file called `password-auth-ga`. Within this file we add `use_first_pass` as appropriate.
-- Copy `gdm-password` to `gdm-password-ga`. Within this file change references to `password-auth` to `password-auth-ga`. Also add the necessary call to `pam_google_authenticator.so`
+- Copy `gdm-password` to `gdm-password-ga`. Within this file change `auth `references to `password-auth` to `password-auth-ga`. Also add the necessary call to `pam_google_authenticator.so`
 
-This gives us the following arrangement:-
+This only needs to be done for the `auth` module type. The `account`, `password` and `session` module types are not affected.
+This gives us the following arrangement for the `auth` module type:-
 
 [[images/pamfiles2.png]]
 
@@ -136,7 +137,7 @@ sudo cp /etc/pam.d/password-auth /etc/pam.d/password-auth-ga
 ```
 
 ### Changes to xrdp-sesman
-Edit `/etc/pam.d/xrdp-sesman`. dd the line to call the Google Authenticator PAM module, and replace references to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
+Edit `/etc/pam.d/xrdp-sesman`. Replace the `auth` reference to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
 
 <pre>
 %PAM-1.0
@@ -146,9 +147,45 @@ Edit `/etc/pam.d/xrdp-sesman`. dd the line to call the Google Authenticator PAM 
 #password   include      password-auth
 #session    include      password-auth
 
-# Gnome specific Fedora config <b>with GA support</b>
-auth       include      gdm-password<b>-ga</b>
-account    include      gdm-password<b>-ga</b>
-password   include      gdm-password<b>-ga</b>
-session    include      gdm-password<b>-ga</b>
+# Gnome specific Fedora config <b><u>with GA support</u></b>
+auth       include      gdm-password<b><u>-ga</u></b>
+account    include      gdm-password
+password   include      gdm-password
+session    include      gdm-password
+</pre>
+
+### Changes to gdm-password-ga
+Edit `/etc/pam.d/gdm-password-ga` and make the following changes:-
+1. Add some kindo of comment at the top describing what the file is.
+2. Delete all the module types other than `auth`
+3. Add a call to `pam_google_authenticator.so` as the first item .
+4. Replace references to `password-auth` with `password-auth-ga`.
+This will give us something like the following:-
+
+<pre>
+<b><u># See https://github.com/neutrinolabs/xrdp/wiki/Using-Authy-or-Google-Authenticator-for-2FA-with-XRDP
+auth        required      pam_google_authenticator.so nullok forward_pass</u></b>
+auth     [success=done ignore=ignore default=bad] pam_selinux_permit.so
+auth        substack      password-auth<b><u>-ga</u></b>
+auth        optional      pam_gnome_keyring.so
+auth        include       postlogin
+</pre>
+
+### Changes to password-auth-ga
+Edit `/etc/pam.d/password-auth-ga` and make the following changes:-
+1. Replace the 'do not edit' comment with something else which makes sense to you
+1. Delete all the module types other than `auth`
+2. Add `use_first_pass` to the modules which might otherwise prompt for a password (likely just `pam_unix.so` and `pam_sss.so`). Occurrences of `try_first_pass` or `forward_pass` can be deleted.
+This will give us something like the following:-
+
+<pre>
+<b><u># See https://github.com/neutrinolabs/xrdp/wiki/Using-Authy-or-Google-Authenticator-for-2FA-with-XRDP</u></b>
+auth        required                                     pam_env.so
+auth        required                                     pam_faildelay.so delay=2000000     
+auth        [default=1 ignore=ignore success=ok]         pam_succeed_if.so uid >= 1000 quiet
+auth        [default=1 ignore=ignore success=ok]         pam_localuser.so
+auth        sufficient                                   pam_unix.so nullok <b><del>try_first_pass</del> <u>use_first_pass</u></b>
+auth        requisite                                    pam_succeed_if.so uid >= 1000 quiet_success
+auth        sufficient                                   pam_sss.so <b><del>forward_pass</del> <u>use_first_pass</u></b>
+auth        required                                     pam_deny.so
 </pre>
