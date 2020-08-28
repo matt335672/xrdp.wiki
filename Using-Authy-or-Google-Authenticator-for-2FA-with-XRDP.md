@@ -71,12 +71,15 @@ The user logging in is a local user with a password stored in `/etc/shadow`.
 - Test user logins using their standard password with Authy-generated codes appended.
 
 ## Limitations
+### Mixing 2FA and non-2FA users
 The documentation for Google Authenticator suggests that it is possible to set up the PAM module to ignore users who haven't configured their secret key yet with the `nullok` option. This would make it trivial for the system administrator to set up PAM to allow both 2FA and password-only users on the same system.
 
 Sadly, the `nullok` option doesn't play well with the `forward_pass` option at the time of writing. If the user has no secret key configured, `nullok` allows the PAM authentication sequence to continue, but in this case it will not honour the `forward_pass` option.
 
 In other words, it is not simple to configure only a subset of users to log in with 2FA over XRDP. It is possible using group memberships and PAM but this is outside the scope of this article.
- 
+
+### Enterprise configuration
+zzz - stuff about simnglw config file
 # CentOS 8 example
 
 ## Example pre-requisites
