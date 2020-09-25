@@ -3,7 +3,7 @@ This page details how to use the [Authy](https://authy.com/) mobile phone app to
 
 Although this guide uses Authy, it should be equally applicable to any other app which supports TOTP password generation (e.g. Google Authenticator).
 
-This guide is applicable to all v0.9.x XRDP versions. At the time-of-writing the current version of XRDP is v0.9.13.1. These versions of XRDP are not natively 2FA-aware. However it is possible to use feature of the Linux 'PAM stack' to work around this. This is explained further below.
+This guide is applicable to all v0.9.x XRDP versions. These versions of XRDP are not natively 2FA-aware. However it is possible to use feature of the Linux 'PAM stack' to work around this. This is explained further below.
 
 ## Audience
 The reader should be aware of what two-factor authentication (2FA) is, and why it is becoming increasingly important.
@@ -12,7 +12,7 @@ An effort has been made to explain other concepts along the way. This may make t
 
 CentOS 8.2.2004 is used as an example, but the method should be readily adaptable to other distros.
 
-The author has only tested with guide with local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. In these environments be aware that NFS home directories introduce significant technical challenges. These are not further considered here. 
+The author has only tested this guide with local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. In these environments be aware that NFS home directories introduce significant technical challenges. These are not further considered here. 
 
 This guide focuses exclusively on XRDP. However, supporting other login methods such as SSH using the same technique and the same secret key is relatively simple once you understand the concepts in this guide.
 
@@ -76,10 +76,12 @@ The documentation for Google Authenticator suggests that it is possible to set u
 
 Sadly, the `nullok` option doesn't play well with the `forward_pass` option at the time of writing. If the user has no secret key configured, `nullok` allows the PAM authentication sequence to continue, but in this case it will not honour the `forward_pass` option.
 
-In other words, it is not simple to configure only a subset of users to log in with 2FA over XRDP. It is possible using group memberships and PAM but this is outside the scope of this article.
+In other words, it is not simple to configure only a subset of users to log in with 2FA over XRDP. It is possible using group memberships and other PAM modules, but this is outside the scope of this article.
+### Secret file options
+The user is able to set some options related to the way the authenticator works in their secrets file. This can be problemmatic for a couple of reasons in an enterprise environment:-
+- Some of these options may not be compatible with in-house security policies. You should check this before using a version of the authenticator software.
+- By fiddling with the options, users may lock themselves out of their accounts or produce hard-to-debug failures of the authenticator.
 
-### Enterprise configuration
-zzz - stuff about simnglw config file
 # CentOS 8 example
 
 ## Example pre-requisites
@@ -125,10 +127,27 @@ sudo dnf install google-authenticator qrencode-libs
 ```
 The `qrencode-libs` package allows QR codes to be displayed during the user configuration process which normally makes things easier. If you don't want to configure Authy using QR codes, this can be omitted. 
 
-```
-## Configuring users
-To set up their secret keys, each user now needs access to their Authy app, and a command-line login.
+## Decide on the Google authenticator options to use
+Google authenticator allows the user to specify options to vary the exact way the PAM module works.
 
+By default the bare `google-authenticator` command will prompt the user to supply their own defaults for these options. This may not be what you want.
+
+It is recommended you run `google-authenticator --help` to display available options and decide which options are best for your environment. You can then provide for users to run the command with pre-configured options (using a script or an alias) to ut down the user set-up time.
+
+Here is a recommended set of options to start with:-
+
+```
+google-authenticator -t -D -W -r 3 -R 30
+```
+zzzz
+
+
+## Configuring users
+Each user now needs to log-in to the command line (e.g. using `ssh`) with their mobile phone handy to set up the shared secret.
+
+Arrange for each user to enter the following command. If you have many users you may wish to use an alias or a script for this:-
+
+zzzz
 
 
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
