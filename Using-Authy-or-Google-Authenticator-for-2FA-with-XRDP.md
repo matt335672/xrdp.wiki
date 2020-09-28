@@ -16,8 +16,9 @@ CentOS 8.2.2004 is used as an example, but the method should be readily adaptabl
 This guide aims to be relatively simple so as to introduce the main concepts. Consequently, the scope has been restricted in these areas.
 
 - The guide applies to the XRDP service only. Supporting other login methods such as SSH using the same technique and the same secret key is relatively simple once you understand the concepts in this guide.
-- The guide applies to small installations with a handful of local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. Some of the considerations which could apply to these environments are listed in an appendix to this document.
+- The guide applies to small installations with a handful of local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. Some of the considerations which could apply to these environments are listed in an [appendix to this document](#appendix---enterprise-environment-considerations).
 - The guide assumes that all XRDP users will be using 2FA logins. Having some users subject to 2FA and some not is [more complicated than it seems at first](#mixing-2fa-and-non-2fa-users).
+- The guide assumes that the system time is synchronised using NTP or equivalent, and that so TOTP can be used as an algorithm.
 
 # Theory of operation
 ## Technical terms and details
@@ -118,28 +119,28 @@ sudo dnf install google-authenticator qrencode-libs
 ```
 The `qrencode-libs` package allows QR codes to be displayed during the user configuration process which normally makes things easier. If you don't want to configure Authy using QR codes, this can be omitted. 
 
+## Check the system time is synchronised
+Use the `ntpstat` or `chronyc tracking` command to make sure the system time is synchronised to a suitable time source.
+
 ## Decide on the Google authenticator options to use
-Google authenticator allows the user to specify options to vary the exact way the PAM module works.
-
-By default the bare `google-authenticator` command will prompt the user to supply their own defaults for these options. This may not be what you want.
-
-It is recommended you run `google-authenticator --help` to display available options and decide which options are best for your environment. You can then provide for users to run the command with pre-configured options (using a script or an alias) to ut down the user set-up time.
-
-Here is a recommended set of options to start with:-
-
-```
-google-authenticator -t -D -W -r 3 -R 30
-```
-zzzz
-
+Google authenticator allows the user to specify options to vary the exact way the PAM module works. See [this appendix](#appendix---google-authenticator-options) for details. This document assumes a particular set of options which should be fine to start with.
 
 ## Configuring users
 Each user now needs to log-in to the command line (e.g. using `ssh`) with their mobile phone handy to set up the shared secret.
 
-Arrange for each user to enter the following command. If you have many users you may wish to use an alias or a script for this:-
+Arrange for each user to enter the following command.
 
-zzzz
+```
+google-authenticator -t -D -W -r 3 -R 30
+```
 
+A QR code will be displayed which the user can scan with Authy. Authy will then display a 2FA code.
+
+The user enters a 2FA code from Authy to verify all is working properly. The user can then enter 'y' to the following prompt:-
+
+```
+Do you want me to update your "$HOME/.google_authenticator" file? (y/n) y
+```
 
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
 As previously described, we need make the following changes to the `auth` module type:-
@@ -243,3 +244,23 @@ In other words, it is not simple to configure only a subset of users to log in w
 The user is able to set some options related to the way the authenticator works in their secrets file. This can be problemmatic for a couple of reasons in an enterprise environment:-
 - Some of these options may not be compatible with in-house security policies. You should check this before using a version of the authenticator software.
 - By fiddling with the options, users may lock themselves out of their accounts or produce hard-to-debug failures of the authenticator.
+
+# Appendix - Google authenticator options
+Google authenticator allows the user to specify options to vary the exact way the PAM module works.
+
+By default the bare `google-authenticator` command will prompt the user to supply their own defaults for these options. This may not be what you want.
+
+Running `google-authenticator --help` will display available options. You can use this to decide which options are best for your environment. A script or alias could be then used to set up each user with your preferred options. This can cut down the setup time for large numbers of users.
+
+Here is a recommended set of options to start with:-
+
+```
+google-authenticator -t -D -W -r 3 -R 30
+```
+
+| Option | Meaning |
+|:=======|:========|
+| -t     | Set up TOTP-based verification (see also -c) |
+| -D     | Allow reuse of previously used TOTP tokens (see also -d) |
+| -W     | Disable window of concurrently valid codes (see also -w) |
+| -r 3 -R 30 | Limit login attempts to 3 per every 30 seconds |
