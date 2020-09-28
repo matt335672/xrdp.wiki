@@ -104,7 +104,7 @@ password   include      gdm-password
 session    include      gdm-password
 ```
 
-As shipped the `password-auth` stanzas are enabled. to get GNOME keyring working, these need to be commented out and the `gdm-password` stanzas enabled.
+As shipped the `password-auth` stanzas are enabled. To get GNOME keyring working, these need to be commented out and the `gdm-password` stanzas enabled.
 
 `gdm-password` is a file which ships with the `gdm` RPM. Its function is to ensure the `pam_gnome_keyring.so` modules gets called as required, and that the `password-auth` file is also included appropriately.
 
