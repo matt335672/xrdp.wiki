@@ -12,9 +12,12 @@ An effort has been made to explain other concepts along the way. This may make t
 
 CentOS 8.2.2004 is used as an example, but the method should be readily adaptable to other distros.
 
-The author has only tested this guide with local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. In these environments be aware that NFS home directories introduce significant technical challenges. These are not further considered here. 
+## Scope
+This guide aims to be relatively simple so as to introduce the main concepts. Consequently, the scope has been restricted in these areas.
 
-This guide focuses exclusively on XRDP. However, supporting other login methods such as SSH using the same technique and the same secret key is relatively simple once you understand the concepts in this guide.
+- The guide applies to the XRDP service only. Supporting other login methods such as SSH using the same technique and the same secret key is relatively simple once you understand the concepts in this guide.
+- The guide applies to small installations with a handful of local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. Some of the considerations which could apply to these environments are listed in an appendix to this document.
+- The guide assumes that all XRDP users will be using 2FA logins. Having some users subject to 2FA and some not is more complicated than it seems at first.
 
 # Theory of operation
 ## Technical terms and details
@@ -69,18 +72,6 @@ The user logging in is a local user with a password stored in `/etc/shadow`.
    - Add the `pam_google_authenticator.so ` module to the `auth` section, configured with `forward_pass`.
    - Add the `use_first_pass` option to other PAM auth modules which process the user's password
 - Test user logins using their standard password with Authy-generated codes appended.
-
-## Limitations
-### Mixing 2FA and non-2FA users
-The documentation for Google Authenticator suggests that it is possible to set up the PAM module to ignore users who haven't configured their secret key yet with the `nullok` option. This would make it trivial for the system administrator to set up PAM to allow both 2FA and password-only users on the same system.
-
-Sadly, the `nullok` option doesn't play well with the `forward_pass` option at the time of writing. If the user has no secret key configured, `nullok` allows the PAM authentication sequence to continue, but in this case it will not honour the `forward_pass` option.
-
-In other words, it is not simple to configure only a subset of users to log in with 2FA over XRDP. It is possible using group memberships and other PAM modules, but this is outside the scope of this article.
-### Secret file options
-The user is able to set some options related to the way the authenticator works in their secrets file. This can be problemmatic for a couple of reasons in an enterprise environment:-
-- Some of these options may not be compatible with in-house security policies. You should check this before using a version of the authenticator software.
-- By fiddling with the options, users may lock themselves out of their accounts or produce hard-to-debug failures of the authenticator.
 
 # CentOS 8 example
 
@@ -237,3 +228,18 @@ Users should now be able to log in over XRDP by entering their passwords immedia
 
 ## Backing out
 To revert to the old PAM stack, we simply need to revert the one-line change to `/etc/pam.d/xrdp-sesman`
+
+# Appendix - Enterprise environment considerations
+## NFS home directories
+NFS home directories introduce significant technical challenges. These are not further considered here.
+
+## Mixing 2FA and non-2FA users
+The documentation for Google Authenticator suggests that it is possible to set up the PAM module to ignore users who haven't configured their secret key yet with the `nullok` option. This would make it trivial for the system administrator to set up PAM to allow both 2FA and password-only users on the same system.
+
+Sadly, the `nullok` option doesn't play well with the `forward_pass` option at the time of writing. If the user has no secret key configured, `nullok` allows the PAM authentication sequence to continue, but in this case it will not honour the `forward_pass` option.
+
+In other words, it is not simple to configure only a subset of users to log in with 2FA over XRDP. It is possible using group memberships and other PAM modules, but this is outside the scope of this article.
+## Secret file options
+The user is able to set some options related to the way the authenticator works in their secrets file. This can be problemmatic for a couple of reasons in an enterprise environment:-
+- Some of these options may not be compatible with in-house security policies. You should check this before using a version of the authenticator software.
+- By fiddling with the options, users may lock themselves out of their accounts or produce hard-to-debug failures of the authenticator.
