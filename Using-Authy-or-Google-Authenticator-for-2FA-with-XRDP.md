@@ -112,36 +112,6 @@ As shipped the `password-auth` stanzas are enabled. To get GNOME keyring working
 
 [[images/pamfiles1.png]]
 
-## Install software
-Install the necessary software:-
-```bash
-sudo dnf install google-authenticator qrencode-libs
-```
-The `qrencode-libs` package allows QR codes to be displayed during the user configuration process which normally makes things easier. If you don't want to configure Authy using QR codes, this can be omitted. 
-
-## Check the system time is synchronised
-Use the `ntpstat` or `chronyc tracking` command to make sure the system time is synchronised to a suitable time source.
-
-## Decide on the Google authenticator options to use
-Google authenticator allows the user to specify options to vary the exact way the PAM module works. See [this appendix](#appendix---google-authenticator-options) for details. This document assumes a particular set of options which should be fine to start with.
-
-## Configuring users
-Each user now needs to log-in to the command line (e.g. using `ssh`) with their mobile phone handy to set up the shared secret.
-
-Arrange for each user to enter the following command.
-
-```
-google-authenticator -t -D -W -r 3 -R 30
-```
-
-A QR code will be displayed which the user can scan with Authy. Authy will then display a 2FA code.
-
-The user enters a 2FA code from Authy to verify all is working properly. The user can then enter 'y' to the following prompt:-
-
-```
-Do you want me to update your "$HOME/.google_authenticator" file? (y/n) y
-```
-
 ## 2FA CentOS 8 PAM stack for xrdp-sesman
 As previously described, we need make the following changes to the `auth` module type:-
 - Include `pam_google_authenticator.so`
@@ -160,7 +130,9 @@ This gives us the following arrangement for the `auth` module type:-
 
 Note that future changes made to the system with `authselect` or `authconfig` may change `password-auth` but will NOT change `password-auth-ga`. You will have to make any necessary changes to this file manually.
 
-## Implementing the PAM changes
+## Implementing the low-level PAM changes
+
+We make the low-level PAM changes first. Until `/etc/pam.d/xrdp-sesman` itself is modified, this will have no effect on system operation.
 
 ```bash
 sudo cp /etc/pam.d/gdm-password /etc/pam.d/gdm-password-ga
@@ -202,6 +174,36 @@ auth        requisite                                    pam_succeed_if.so uid >
 auth        sufficient                                   pam_sss.so <b><del>forward_pass</del> <u>use_first_pass</u></b>
 auth        required                                     pam_deny.so
 </pre>
+
+## Install software
+Install the necessary software:-
+```bash
+sudo dnf install google-authenticator qrencode-libs
+```
+The `qrencode-libs` package allows QR codes to be displayed during the user configuration process which normally makes things easier. If you don't want to configure Authy using QR codes, this can be omitted. 
+
+## Decide on the Google authenticator options to use
+Google authenticator allows the user to specify options to vary the exact way the PAM module works. See [this appendix](#appendix---google-authenticator-options) for details. This document assumes a particular set of options which should be fine to start with.
+
+## Configuring users
+Each user now needs to log-in to the command line (e.g. using `ssh`) with their mobile phone handy to set up the shared secret.
+
+Arrange for each user to enter the following command.
+
+```
+google-authenticator -t -D -W -r 3 -R 30
+```
+
+A QR code will be displayed which the user can scan with Authy. Authy will then display a 2FA code.
+
+The user enters a 2FA code from Authy to verify all is working properly. The user can then enter 'y' to the following prompt:-
+
+```
+Do you want me to update your "$HOME/.google_authenticator" file? (y/n) y
+```
+
+## Check the system time is synchronised
+Use the `ntpstat` or `chronyc tracking` command to make sure the system time is synchronised to a suitable time source.
 
 ### Changes to xrdp-sesman
 Finally, edit `/etc/pam.d/xrdp-sesman`. Replace the single `auth` reference to `gdm-password` with `gdm-password-ga`. This will give us something like the following:-
