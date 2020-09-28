@@ -68,10 +68,10 @@ The user logging in is a local user with a password stored in `/etc/shadow`.
 
 ## Process overview
 - Check the target systems are configured normally.
+- Make initial preparations to the PAM stack.
+- Install software.
 - Have each user log in and set up their TOTP secret key.
-- Edit `/etc/pam.d/xrdp-sesman` to implement support for the Google authenticator PAM module as follows:-
-   - Add the `pam_google_authenticator.so ` module to the `auth` section, configured with `forward_pass`.
-   - Add the `use_first_pass` option to other PAM auth modules which process the user's password
+- Edit `/etc/pam.d/xrdp-sesman` to implement support for the Google authenticator PAM module.
 - Test user logins using their standard password with Authy-generated codes appended.
 
 # CentOS 8 example
