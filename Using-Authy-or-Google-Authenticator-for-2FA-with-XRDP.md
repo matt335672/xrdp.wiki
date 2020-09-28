@@ -261,7 +261,7 @@ google-authenticator -t -D -W -r 3 -R 30
 ```
 
 | Option | Meaning |
-|:=======|:========|
+|:-------|:--------|
 | -t     | Set up TOTP-based verification (see also -c) |
 | -D     | Allow reuse of previously used TOTP tokens (see also -d) |
 | -W     | Disable window of concurrently valid codes (see also -w) |
