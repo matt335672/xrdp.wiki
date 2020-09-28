@@ -17,7 +17,7 @@ This guide aims to be relatively simple so as to introduce the main concepts. Co
 
 - The guide applies to the XRDP service only. Supporting other login methods such as SSH using the same technique and the same secret key is relatively simple once you understand the concepts in this guide.
 - The guide applies to small installations with a handful of local users. However, there is no reason why it should not work in enterprise environments, with domain users provided via SSSD or otherwise. Some of the considerations which could apply to these environments are listed in an appendix to this document.
-- The guide assumes that all XRDP users will be using 2FA logins. Having some users subject to 2FA and some not is more complicated than it seems at first.
+- The guide assumes that all XRDP users will be using 2FA logins. Having some users subject to 2FA and some not is [more complicated than it seems at first](#mixing-2fa-and-non-2fa-users).
 
 # Theory of operation
 ## Technical terms and details
