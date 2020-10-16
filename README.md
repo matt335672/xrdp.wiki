@@ -44,11 +44,25 @@ This instruction also should be applicable to the Ubuntu family.
 It is assumed the user you are using has `sudo` access to install packages where required.
 
 ### Prerequisites
+#### Source repositories
+You will need to install some source packages.
 
+Edit `/etc/apt/sources.list` and make sure these two lines are uncommented:-
+
+```
+deb-src http://<path-to-mirror>/ <distro> main restricted
+deb-src http://<path-to-mirror> <distro>-updates main restricted
+```
+
+Depending on your location and your exact operating system, `<path-to-mirror>` and `<distro>` will have different values.
+
+After doing the above enter `sudo apt update` to load the contents of the new repositories.
+
+#### Build and development tools
 Some build tools and package development tools are required. Make sure these are installed:-
 
 ```bash
-sudo apt install build-essential dpkg-dev libpulse-dev
+sudo apt install -y build-essential dpkg-dev libpulse-dev git
 ```
 
 ### Prepare & build
