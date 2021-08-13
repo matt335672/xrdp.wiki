@@ -3,6 +3,11 @@ This page summarises some architectural changes that will enable these authentic
 - full PAM conversation support
 - a solution to https://github.com/neutrinolabs/xrdp/issues/1684
 
+## Todo
+The following items need to be added to this design before coding can begin
+1. An understanding of how `xrdp-sesadmin` will be handled.
+   This version of the page does not consider `xrdp-sesadmin`. This needs to be addressed, as although the utility is fairly useless in its current form, this will change when we eventually move to UDS. The initial release of these authentication changes MUST support both `xrdp-sesadmin` and `xrdp-sesrun`.
+
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
 <details>
