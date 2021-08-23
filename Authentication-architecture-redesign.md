@@ -3,17 +3,17 @@ This page summarises some architectural changes that will enable these authentic
 - full PAM conversation support
 - a solution to https://github.com/neutrinolabs/xrdp/issues/1684
 
-## Todo
-The following items need to be added to this design before coding can begin
-1. An understanding of how `xrdp-sesadmin` will be handled.
-   This version of the page does not consider `xrdp-sesadmin`. This needs to be addressed, as although the utility is fairly useless in its current form, this will change when we eventually move to UDS. The initial release of these authentication changes MUST support both `xrdp-sesadmin` and `xrdp-sesrun`.
+## Updates
+|Date  | Comment |
+|:------|:------- |
+|23-Aug-2021 | Extended to cover `xrdp-sesadmin` dataflows |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
 <details>
 <summary>Diagram sources</summary>
 <pre>
-@startuml newsession
+@startuml pam-auth-ok
 participant xrdp
 participant sesman
 participant sdriver
@@ -36,6 +36,50 @@ xrdp -> sdriver : PAM response 1
 xrdp <- sdriver : PAM prompt n
 xrdp -> sdriver : PAM response n
 end
+xrdp <- sdriver : Authentication result success
+
+@enduml
+
+'============================================================================
+
+@startuml pam-auth-fail
+participant xrdp
+participant sesman
+participant sdriver
+
+xrdp -> sesman : hello
+
+create sdriver
+activate sdriver
+sesman -> sdriver : hello
+xrdp X- sesman : Sesman closes xrdp connection
+group PAM conversation
+xrdp <- sdriver : PAM prompt 1
+xrdp -> sdriver : PAM response 1
+... Some messages ...
+xrdp <- sdriver : PAM prompt n
+xrdp -> sdriver : PAM response n
+end
+xrdp <- sdriver : Authentication result fail
+destroy sdriver
+note over sesman
+    sesman gets a read of zero bytes on the sdriver
+    connection and deallocates resources.
+end note
+
+@enduml
+
+'============================================================================
+
+@startuml newsession
+
+participant xrdp
+participant sesman
+participant sdriver
+
+ref over xrdp, sesman, sdriver : This is preceded by a successful authentication sequence
+
+xrdp -> sdriver : Start session
 sesman <- sdriver : Start new session?
 sesman -> sdriver : Yes, on display D
 note over sdriver
@@ -57,22 +101,16 @@ end note
 
 @enduml
 
+'============================================================================
+
 @startuml samesession
 participant xrdp
 participant sesman
 participant sdriver
 
-xrdp -> sesman : hello
+ref over xrdp, sesman, sdriver : This is preceded by a successful authentication sequence
 
-create sdriver
-activate sdriver
-sesman -> sdriver : hello
-xrdp X- sesman : Sesman closes xrdp connection
-group PAM conversation
-xrdp <- sdriver : PAM prompt 1
-... Some messages ...
-xrdp -> sdriver : PAM response n
-end
+xrdp -> sdriver : Start session
 sesman <- sdriver : Start new session?
 sesman -> sdriver : No. Use display D
 xrdp <- sdriver: Connect to display D
@@ -86,24 +124,38 @@ end note
 
 @enduml
 
-@startuml authfail
+'============================================================================
+
+@startuml list-sessions
 participant xrdp
 participant sesman
 participant sdriver
 
-xrdp -> sesman : hello
+ref over xrdp, sesman, sdriver : This is preceded by a successful authentication sequence
 
-create sdriver
-activate sdriver
-sesman -> sdriver : hello
-xrdp X- sesman : Sesman closes xrdp connection
-group PAM conversation
-xrdp <- sdriver : PAM prompt 1
-... Some messages ...
-xrdp -> sdriver : PAM response n
+xrdp -> sdriver : List sessions
+sesman <- sdriver : List sessions for user 'X'
+loop for each session
+sesman -> sdriver : Session data
+note right : Contains end-of-list marker
+xrdp <- sdriver: Session data
 end
-xrdp <- sdriver: Authentication failure (+reason)
-xrdp X- sdriver : sdriver closes xrdp connection
+
+note over xrdp : The connection at this point is left open
+
+@enduml
+
+
+'============================================================================
+
+@startuml xrdp-done
+participant xrdp
+participant sesman
+participant sdriver
+
+ref over xrdp, sesman, sdriver : This is preceded by a successful authentication sequence
+
+xrdp -X sdriver : xrdp closes sdriver connection
 sesman X- sdriver : sdriver closes sesman connection and exits
 destroy sdriver
 note over sesman
@@ -112,6 +164,7 @@ note over sesman
 end note
 
 @enduml
+
 </pre>
 </details>
 
@@ -136,8 +189,19 @@ The `xrdp-sesrun` utility will require updating to use these dataflows. In the d
 
 This utility can then be used as a diagnostic for the dataflows below.
 
+## xrdp-sesadmin
+This utility is pretty useless in its present form, but has potential and in the opinion of the author should be retained and expanded in the future.
+
+It will also require updating in a similar way to `xrdp-sesrun` to support the flows below. There will be common code between the two utilities which can be shared.
+
 # Data flows
 The following diagrams show the interactions between xrdp, sesman and the session driver sdriver
+
+## Successful Authentication
+[[images/pam-auth-ok.png]]
+
+## Failed Authentication
+[[images/pam-auth-fail.png]]
 
 ## New session
 [[images/newsession.png]]
@@ -145,6 +209,18 @@ The following diagrams show the interactions between xrdp, sesman and the sessio
 ## Resume existing session
 [[images/samesession.png]]
 
-## Authentication failure
-[[images/authfail.png]]
+## List existing sessions
+This dataflow is exclusive to the `pam-sesadmin` utility. In the diagram, read `pam-sesadmin` for `xrdp`.
 
+It should be clear how other commands apart from 'list sessions' can be dropped in to this model.
+
+This also illustrates that SCP messages:-
+- Should be relatively small (i.e. we don't send an array with megabytes of data)
+- Should not be queued. If an SCP message cannot be sent in a timely fashion an error should be generated.
+
+[[images/list-sessions.png]]
+
+## xrdp done
+This dataflow is also used by the `pam-sesadmin` utility, but may also be encountered if xrdp exits unexpectedly.
+
+[[images/xrdp-done.png]]
