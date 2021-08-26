@@ -8,6 +8,7 @@ This page summarises some architectural changes that will enable these authentic
 |:------|:------- |
 |23-Aug-2021 | Extended to cover `xrdp-sesadmin` dataflows |
 |24-Aug-2021 | Addressed review comments from @aquesnel and separated out connect and authentication phases |
+|26-Aug-2021 | Clerifications and typos identified by @aquesnel are fixed. |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
@@ -434,11 +435,15 @@ Interactions will generally follow the following three stages:-
 ### Connect session (new session started)
 [[images/newsession.png]]
 
+Note that after 'connent session' completes, the connection to `sdriver` is closed and no further commands can be sent.
 ### Connection session (existing session reconnected)
 [[images/samesession.png]]
 
+Note that after 'connent session' completes, the connection to `sdriver` is closed and no further commands can be sent.
+### Connection session (existing session reconnected)
+
 ### List existing sessions
-This dataflow is exclusive to the `pam-sesadmin` utility. In the diagram, read `pam-sesadmin` for `xrdp`.
+This dataflow is currently exclusive to the `xrdp-sesadmin` utility. In the diagram, read `xrdp-sesadmin` for `xrdp`.
 
 It should be now clear how other commands apart from 'list sessions' can be dropped in to this model.
 
@@ -450,7 +455,7 @@ This also illustrates that SCP messages:-
 
 ## Other dataflows
 ### xrdp done
-This dataflow is also used by the `pam-sesadmin` utility, but may also be encountered if xrdp exits unexpectedly.
+This dataflow is also by `xrdp` (or `xrdp-sesadmin`) to close the link to `sdriver`, provided a 'connect session' command has not been sent.
 
 [[images/xrdp-done.png]]
 
