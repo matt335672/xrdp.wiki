@@ -11,17 +11,17 @@ Step 1 is a complicated process. For Debian/Ubuntu however, some convenience scr
 ## Convenience scripts
 By default, running either of these scripts results in the pulseaudio development files being written to `~/pulseaudio.src`.
 
-### scripts/install_pulseaudio_sources.sh
+### scripts/install_pulseaudio_sources_apt.sh
 This is a low-level script which gets hold of the required pulseaudio development files by installing the pulseaudio server and configuring it
 
 The script installs all the pulseaudio build dependencies on the source machine.
 
 Use this script if you are a pulseaudio developer, or want to get hold of the required files as quickly as possible.
 
-### scripts/install_pulseaudio_sources_wrapper.sh
-This is a higher-level script which calls `install_pulseaudio_sources.sh` in a way which makes it possible to remove all the dependencies when the build has finished.
+### scripts/install_pulseaudio_sources_apt_wrapper.sh
+This is a higher-level script which calls `install_pulseaudio_sources_apt.sh` in a way which makes it possible to remove all the dependencies when the build has finished.
 
-This process is much slower than calling `install_pulseaudio_sources.sh`, particularly on machines using older hard drive technology. However, it doesn't pollute the hard drive with dependencies you may never need again.
+This process is much slower than calling `install_pulseaudio_sources_apt.sh`, particularly on machines using older hard drive technology. However, it doesn't pollute the hard drive with dependencies you may never need again.
 
 In general, this is the script to use. This document assumes you are using this script.
 
@@ -42,7 +42,7 @@ Some build tools and package development tools are required to build the pulseau
 
 Run the required convenience script. As this uses `sudo`, you may be prompted once or twice for your password:-
    <pre>
-   $ <b>scripts/install_pulseaudio_sources_wrapper.sh </b>
+   $ <b>scripts/install_pulseaudio_sources_apt_wrapper.sh </b>
    - Creating bionic build root. Log file in /var/tmp/pa-build-mjb-debootstrap.log
    [sudo] password for xuser: <b>&lt;enter password&gt;</b>
    - Creating schroot config file /etc/schroot/chroot.d/pa-build-xuser.conf
