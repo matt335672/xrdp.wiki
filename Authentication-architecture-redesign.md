@@ -10,6 +10,7 @@ This page summarises some architectural changes that will enable these authentic
 |24-Aug-2021 | Addressed review comments from @aquesnel and separated out connect and authentication phases |
 |26-Aug-2021 | Clarifications and typos identified by @aquesnel are fixed. |
 |6-May-2022 | Add UDS authentication and file descriptor detail |
+|18-May-2022 | PAM conversation extracted as separate dataflow, and implementation details added. |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
@@ -57,22 +58,8 @@ sesman -> sdriver: fork and send file descriptor
 sesman -> sdriver: Authenticate using PAM
 note over sdriver : sdriver is now responsible for xrdp communication
 
-group PAM conversation
-  activate pam
-  sdriver -> pam: pam_start()
-  sdriver <- pam : pam_conv() callback 1
-  xrdp <- sdriver : PAM prompt 1
-  client <- xrdp : dialog
-  client -> xrdp : user data
-  xrdp -> sdriver : PAM response 1
-  ... Some messages ...
-  sdriver <- pam : pam_conv() callback n
-  xrdp <- sdriver : PAM prompt n
-  client <- xrdp : dialog n
-  client -> xrdp : user data n
-  xrdp -> sdriver : PAM response n
-  sdriver <- pam : authentication success
-end
+ref over xrdp, sdriver, pam : PAM Conversation
+
 sesman <- sdriver : Authentication result success
 note over sesman : sesman is now responsible for xrdp communication
 xrdp   <- sesman  : Authentication result success
@@ -211,6 +198,30 @@ xrdp <- sesman : Authentication result success
 
 '============================================================================
 
+@startuml pam-conversation
+  participant xrdp
+  participant sdriver
+  participant "PAM" AS pam
+
+  activate xrdp
+  activate sdriver
+  activate pam
+  sdriver -> pam: pam_start()
+  sdriver <- pam : pam_conv() callback 1
+  xrdp <- sdriver : PAM prompt 1
+  xrdp -> sdriver : PAM response 1
+  ... Some messages ...
+  sdriver <- pam : pam_conv() callback n
+  xrdp <- sdriver : PAM prompt n
+  xrdp -> sdriver : PAM response n
+  sdriver <- pam : authentication result (success/fail)
+  destroy pam
+
+@enduml
+
+
+'============================================================================
+
 @startuml pam-auth-fail
 participant xrdp
 participant sesman
@@ -230,19 +241,7 @@ sesman -> sdriver : Authenticate using PAM
 note over sdriver : sdriver is now responsible for xrdp communication
 deactivate sesman
 
-group PAM conversation
-  activate pam
-  sdriver -> pam: pam_start()
-  sdriver <- pam : pam_conv() callback 1
-  xrdp <- sdriver : PAM prompt 1
-  xrdp -> sdriver : PAM response 1
-  ... Some messages ...
-  sdriver <- pam : pam_conv() callback n
-  xrdp <- sdriver : PAM prompt n
-  xrdp -> sdriver : PAM response n
-  sdriver <- pam : authentication fail
-  destroy pam
-end
+ref over xrdp, sdriver, pam : PAM Conversation
 sesman <- sdriver : Authentication result fail
 activate sesman
 deactivate sdriver
@@ -288,18 +287,7 @@ end
 sesman -> sdriver : Authenticate using PAM
 note over sdriver : sdriver is now responsible for xrdp communication
 
-group PAM conversation
-  activate pam
-  sdriver -> pam: pam_start()
-  sdriver <- pam : pam_conv() callback 1
-  xrdp <- sdriver : PAM prompt 1
-  xrdp -> sdriver : PAM response 1
-  ... Some messages ...
-  sdriver <- pam : pam_conv() callback n
-  xrdp <- sdriver : PAM prompt n
-  xrdp -> sdriver : PAM response n
-  sdriver <- pam : authentication success
-end
+ref over xrdp, sdriver, pam : PAM Conversation
 sesman <- sdriver : Authentication result success
 xrdp X- sdriver : sdriver closes xrdp file descriptor copy
 note over sesman : sesman is now responsible for xrdp communication
@@ -530,6 +518,14 @@ Interactions will generally follow the following three stages:-
 2) An authentication phase where authentications are attempted and re-attempted
 3) A command phase, where a command is executed for the authenticated user.
 
+## PAM conversation
+Several of these dataflows contain a reference to a PAM conversation.
+
+The conversation happens between the xrdp process (which is responsible for prompting the user) and the PAM stack which authenticates the user with the system.
+
+The sdriver process acts as a middle-man between these two actors as follows:-
+[[images/pam-conversation.png]]
+
 ## Connection phase
 [[images/connect.png]]
 
@@ -583,3 +579,9 @@ This diagram shows a complete overview of an xrdp session, including the RDP cli
 - the client remains connected for the whole of the session.
 [[images/overview.png]]
 
+# Implementation details
+The current proposal is to implement the above architecture within the lifetime of the xrdp release series follows 0.9.x. This may be 0.10.x, but at the time of writing that has yet to be decided.
+
+The initial release of the architecture will not contain an implementation of
+the PAM conversation - the existing non-interactive PAM handshake will be retained
+The PAM conversation requires interactive elements to be added to xrdp and xrdp-sesrun, and is likely to be complex. Implementing this aspect may delay availability of the initial release. Once the basic architecture is in place, implementation of the conversation can be added at a slower pace.
