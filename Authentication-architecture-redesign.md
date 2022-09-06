@@ -11,6 +11,7 @@ This page summarises some architectural changes that will enable these authentic
 |26-Aug-2021 | Clarifications and typos identified by @aquesnel are fixed. |
 |6-May-2022 | Add UDS authentication and file descriptor detail |
 |18-May-2022 | PAM conversation extracted as separate dataflow, and implementation details added. |
+|6-Sep-2022 | Clarifications - no changes |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
@@ -69,7 +70,7 @@ xrdp   <- sesman  : Authentication result success
 xrdp -> sesman : Connect to session
 note over sesman : sesman picks a suitable display number
 sesman -> sdriver : Start session on display D
-xrdp X- sesman : sesman closes xrdp file descriptor copy
+sesman -X sesman : sesman closes xrdp file descriptor copy
 note over sdriver : sdriver is now responsible for xrdp communication
 deactivate sesman
 
@@ -83,7 +84,8 @@ activate wm
 wm -> x: connect
 
 xrdp <- sdriver : Session started OK on display D
-xrdp X- sdriver : sdriver closes xrdp file descriptor copy
+xrdp -X xrdp : xrdp closes the file descriptor to sesman/sdriver
+sdriver -X sdriver : sdriver closes xrdp file descriptor copy
 note over sesman, sdriver : No more direct messages are exchanged with xrdp
 sdriver -> sdriver: wait for window manager process to terminate
 deactivate sdriver
@@ -167,9 +169,9 @@ xrdp -> sesman : Authenticate using UDS credentials
 xrdp <- sesman : Authentication result fail
 note over sesman: Auth result fail message contains a retry count
 alt sesman detects MaxLoginRetryLimit reached (#1739)
-  note over xrdp: xrdp checks retry count and exists
-  destroy xrdp
+  note over xrdp: xrdp checks retry count and exits
   xrdp   X- sesman  : Sesman closes connection
+  destroy xrdp
 
 else limit not reached
   note over xrdp
@@ -249,13 +251,13 @@ note over sesman : sesman is now responsible for xrdp communication
 xrdp   <- sesman  : Authentication result fail
 note over sesman: Auth result fail message contains a retry count
 alt sesman detects MaxLoginRetryLimit reached (#1739)
-  note over xrdp: xrdp checks retry count and exists
-  destroy xrdp
 
   xrdp   X- sesman  : Sesman closes connection
+  note over xrdp: xrdp checks retry count and exits
+  destroy xrdp
   activate sdriver
   sesman -X sdriver : Closes sdriver connection
-  xrdp X- sdriver : sdriver closes xrdp file descriptor copy
+  sdriver -X sdriver : sdriver closes xrdp file descriptor copy
   sdriver -> sdriver : sdriver exits
   destroy sdriver
 
@@ -289,7 +291,7 @@ note over sdriver : sdriver is now responsible for xrdp communication
 
 ref over xrdp, sdriver, pam : PAM Conversation
 sesman <- sdriver : Authentication result success
-xrdp X- sdriver : sdriver closes xrdp file descriptor copy
+sdriver -X sdriver : sdriver closes xrdp file descriptor copy
 note over sesman : sesman is now responsible for xrdp communication
 xrdp   <- sesman  : Authentication result success
 
@@ -319,29 +321,16 @@ alt If sdriver not active
 end
 note over sesman : sesman picks a suitable display number
 sesman -> sdriver : Start session on display D
-xrdp X- sesman : sesman closes xrdp file descriptor copy
+sesman -X sesman : sesman closes xrdp file descriptor copy
 note over sdriver : sdriver is now responsible for xrdp communication
 deactivate sesman
 sdriver -> pam : pam_open_session()
 sdriver -> wmsession : Sdriver forks session processes on display D
 activate wmsession
 xrdp <- sdriver : Session started OK on display D
-xrdp X- sdriver : sdriver closes xrdp file descriptor copy
+xrdp -X xrdp : xrdp closes the file descriptor to sesman/sdriver
+sdriver -X sdriver : sdriver closes xrdp file descriptor copy
 note over sesman, sdriver : No more direct messages are exchanged with xrdp
-xrdp -> wmsession : xrdp connects to session
-... Session runs ...
-sdriver <- wmsession : User closes session
-xrdp <- wmsession : X server exits
-destroy xrdp
-destroy wmsession
-sdriver -> pam : pam_close_session() / pam_end()
-destroy pam
-
-activate sesman
-sesman X- sdriver : sdriver closes sesman connection and exits
-destroy sdriver
-
-sesman -> sesman: remove session from list of active sessions
 
 @enduml
 
@@ -361,7 +350,43 @@ activate sesman
 xrdp -> sesman : Connect to session
 note over sesman: Sesman finds an already active session
 xrdp <- sesman: Connect to display D
-xrdp X- sesman : sesman closes xrdp file descriptor
+xrdp -X xrdp : xrdp closes the file descriptor to sesman
+sesman -X sesman : sesman closes xrdp file descriptor
+note over sesman, sdriver : No more direct messages are exchanged with xrdp
+
+@enduml
+
+'============================================================================
+
+@startuml runsession
+
+participant xrdp
+participant sesman
+participant sdriver
+participant "PAM" AS pam
+participant "Session Processes" AS wmsession
+
+ref over xrdp, sesman, sdriver, pam, wmsession : This is preceded by connect session
+
+activate xrdp
+activate sdriver
+activate pam
+activate wmsession
+
+xrdp -> wmsession : xrdp connects to session
+... Session runs ...
+sdriver <- wmsession : User closes session
+xrdp <- wmsession : X server exits
+destroy xrdp
+destroy wmsession
+sdriver -> pam : pam_close_session() / pam_end()
+destroy pam
+
+activate sesman
+sesman X- sdriver : sdriver closes sesman connection and exits
+destroy sdriver
+
+sesman -> sesman: remove session from list of active sessions
 
 @enduml
 
@@ -548,12 +573,13 @@ The sdriver process acts as a middle-man between these two actors as follows:-
 ### Connect session (new session started)
 [[images/newsession.png]]
 
-Note that after 'connent session' completes, the connection to `sdriver` is closed and no further commands can be sent.
-### Connection session (existing session reconnected)
+### Connect session (existing session reconnected)
 [[images/samesession.png]]
 
-Note that after 'connect session' completes, the connection to `sdriver` is closed and no further commands can be sent.
-### Connection session (existing session reconnected)
+### Connection session prologue
+Following either of the two preceding sequences, xrdp connects to the session
+as follows:-
+[[images/runsession.png]]
 
 ### List existing sessions
 This dataflow is currently exclusive to the `xrdp-sesadmin` utility. In the diagram, read `xrdp-sesadmin` for `xrdp`.
