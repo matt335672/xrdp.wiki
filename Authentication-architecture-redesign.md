@@ -1,5 +1,5 @@
 # Summary
-This page summarises some architectural changes that will enable these authentication features:-
+This page summarises some architectural changes that will enable these features:-
 - full PAM conversation support
 - a solution to https://github.com/neutrinolabs/xrdp/issues/1684
 
@@ -12,6 +12,7 @@ This page summarises some architectural changes that will enable these authentic
 |6-May-2022 | Add UDS authentication and file descriptor detail |
 |18-May-2022 | PAM conversation extracted as separate dataflow, and implementation details added. |
 |6-Sep-2022 | Clarifications - no changes |
+|21-Nov-2022 | Use 'login' rather than 'authenticate'. Clarify multiple UDS logins are unsupported. Replace 'xrdp done' with 'logout' and 'close connection'. |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
@@ -50,20 +51,20 @@ client -> xrdp: send credentials
 xrdp -> sesman: connect
 activate sesman
 
-== Authenticate ==
+== Login ==
 
-xrdp -> sesman : Authenticate using PAM
+xrdp -> sesman : Login using PAM
 create sdriver
 activate sdriver
 sesman -> sdriver: fork and send file descriptor
-sesman -> sdriver: Authenticate using PAM
+sesman -> sdriver: Login using PAM
 note over sdriver : sdriver is now responsible for xrdp communication
 
 ref over xrdp, sdriver, pam : PAM Conversation
 
-sesman <- sdriver : Authentication result success
+sesman <- sdriver : Login result success
 note over sesman : sesman is now responsible for xrdp communication
-xrdp   <- sesman  : Authentication result success
+xrdp   <- sesman  : Login result success
 
 === New session ===
 
@@ -158,42 +159,33 @@ xrdp -> sesman : connect
 
 '============================================================================
 
-@startuml uds-auth-fail
+@startuml uds-login-fail
 participant xrdp
 participant sesman
 
 activate xrdp
 activate sesman
 
-xrdp -> sesman : Authenticate using UDS credentials
-xrdp <- sesman : Authentication result fail
-note over sesman: Auth result fail message contains a retry count
-alt sesman detects MaxLoginRetryLimit reached (#1739)
-  note over xrdp: xrdp checks retry count and exits
-  xrdp   X- sesman  : Sesman closes connection
-  destroy xrdp
-
-else limit not reached
-  note over xrdp
-     xrdp can issue another authentication message
-  end note
-end
-
+xrdp -> sesman : Login using UDS credentials
+xrdp <- sesman : Login result fail
+xrdp  X- sesman  : Sesman closes connection
+note over xrdp: No retries are allowed for UDS login attempts
+destroy xrdp
 
 @enduml
 
 
 '============================================================================
 
-@startuml uds-auth-ok
+@startuml uds-login-ok
 participant xrdp
 participant sesman
 
 activate xrdp
 activate sesman
 
-xrdp -> sesman : Authenticate using UDS credentials
-xrdp <- sesman : Authentication result success
+xrdp -> sesman : Login using UDS credentials
+xrdp <- sesman : Login result success
 
 @enduml
 
@@ -216,7 +208,7 @@ xrdp <- sesman : Authentication result success
   sdriver <- pam : pam_conv() callback n
   xrdp <- sdriver : PAM prompt n
   xrdp -> sdriver : PAM response n
-  sdriver <- pam : authentication result (success/fail)
+  sdriver <- pam : login result (success/fail)
   destroy pam
 
 @enduml
@@ -224,7 +216,7 @@ xrdp <- sesman : Authentication result success
 
 '============================================================================
 
-@startuml pam-auth-fail
+@startuml pam-login-fail
 participant xrdp
 participant sesman
 participant sdriver
@@ -233,27 +225,27 @@ participant "PAM" AS pam
 activate xrdp
 activate sesman
 
-xrdp -> sesman : Authenticate using PAM
+xrdp -> sesman : Login using PAM
 alt If sdriver not active for connection
   create sdriver
   activate sdriver
   sesman -> sdriver : xrdp file descriptor copy (by fork, or message)
 end
-sesman -> sdriver : Authenticate using PAM
+sesman -> sdriver : Login using PAM
 note over sdriver : sdriver is now responsible for xrdp communication
 deactivate sesman
 
 ref over xrdp, sdriver, pam : PAM Conversation
-sesman <- sdriver : Authentication result fail
+sesman <- sdriver : Login result fail
 activate sesman
 deactivate sdriver
 note over sesman : sesman is now responsible for xrdp communication
-xrdp   <- sesman  : Authentication result fail
-note over sesman: Auth result fail message contains a retry count
+xrdp   <- sesman  : Login result fail
+note over sesman: Login result fail message contains a retry flag
 alt sesman detects MaxLoginRetryLimit reached (#1739)
 
   xrdp   X- sesman  : Sesman closes connection
-  note over xrdp: xrdp checks retry count and exits
+  note over xrdp: xrdp checks retry flag and exits
   destroy xrdp
   activate sdriver
   sesman -X sdriver : Closes sdriver connection
@@ -263,7 +255,7 @@ alt sesman detects MaxLoginRetryLimit reached (#1739)
 
 else limit not reached
   note over xrdp
-     xrdp can issue another authentication message
+     xrdp can issue another login message
   end note
 end
 
@@ -271,7 +263,7 @@ end
 
 '============================================================================
 
-@startuml pam-auth-ok
+@startuml pam-login-ok
 participant xrdp
 participant sesman
 participant sdriver
@@ -280,20 +272,20 @@ participant "PAM" AS pam
 activate xrdp
 activate sesman
 
-xrdp -> sesman : Authenticate using PAM
+xrdp -> sesman : Login using PAM
 alt If sdriver not active
   create sdriver
   activate sdriver
   sesman -> sdriver : xrdp file descriptor copy (by fork, or message)
 end
-sesman -> sdriver : Authenticate using PAM
+sesman -> sdriver : Login using PAM
 note over sdriver : sdriver is now responsible for xrdp communication
 
 ref over xrdp, sdriver, pam : PAM Conversation
-sesman <- sdriver : Authentication result success
+sesman <- sdriver : Login result success
 sdriver -X sdriver : sdriver closes xrdp file descriptor copy
 note over sesman : sesman is now responsible for xrdp communication
-xrdp   <- sesman  : Authentication result success
+xrdp   <- sesman  : Login result success
 
 @enduml
 
@@ -307,7 +299,7 @@ participant sdriver
 participant "PAM" AS pam
 participant "Session Processes" AS wmsession
 
-ref over xrdp, sesman, sdriver, pam : This is preceded by a successful authentication sequence
+ref over xrdp, sesman, sdriver, pam : This is preceded by a successful login sequence
 
 activate xrdp
 activate sesman
@@ -341,7 +333,7 @@ participant xrdp
 participant sesman
 participant sdriver
 
-ref over xrdp, sesman, sdriver : This is preceded by a successful authentication sequence
+ref over xrdp, sesman, sdriver : This is preceded by a successful login sequence
 
 activate xrdp
 activate sdriver
@@ -397,7 +389,7 @@ participant xrdp
 participant sesman
 participant sdriver
 
-ref over xrdp, sesman : This is preceded by a successful authentication sequence
+ref over xrdp, sesman : This is preceded by a successful login sequence
 
 activate xrdp
 activate sesman
@@ -413,7 +405,7 @@ end
 
 '============================================================================
 
-@startuml xrdp-done
+@startuml logout
 participant xrdp
 participant sesman
 participant sdriver
@@ -424,15 +416,33 @@ activate sesman
 activate sdriver
 activate pam
 
-ref over xrdp, sesman, sdriver : This is preceded by a successful authentication sequence
+ref over xrdp, sesman, sdriver, pam : This is preceded by a successful login sequence
 
-xrdp -X sdriver : xrdp closes sdriver connection
-destroy xrdp
+xrdp -> sesman : xrdp sends logout message
+sesman -> sdriver : logout
 sdriver -> pam : pam_close_session() / pam_end() as appropriate
 destroy pam
 sesman X- sdriver : sdriver closes sesman connection and exits
 destroy sdriver
 sesman -> sesman: remove any state data\nrelating to sdriver process
+
+@enduml
+
+
+'============================================================================
+
+@startuml close-connection
+participant xrdp
+participant sesman
+
+activate xrdp
+activate sesman
+
+xrdp -> sesman : xrdp sends close connection message
+xrdp -> xrdp : xrdp closes connection
+destroy xrdp
+
+sesman ->sesman : tidies up xrdp connection without\ngenerating errors in the log.
 
 @enduml
 
@@ -445,6 +455,11 @@ To regenerate the diagrams, pull this library, run the `generate_auth_images.sh`
 See https://github.com/neutrinolabs/xrdp/discussions/1961
 
 # Terminology
+## Login
+This encompasses both 'authentication' (who the user is) and 'authorization' (what the user is allowed to do).
+
+Early versions of this page used 'authentication' or 'auth' in an unlear way. These uses have been replaced with 'login'.
+
 ## Session
 Session is a word which has become somewhat overloaded in computing.
 
@@ -464,13 +479,13 @@ This process is also a good place to incorporate other logic relating to a singl
 - (out-of-scope) Secret key refreshes for auto-reconnect (see [#1443](https://github.com/neutrinolabs/xrdp/issues/1443))
 
 # Other notes
-## Support for other authentication mechanisms
-As well as PAM, xrdp supports authentication via *BSD `auth_userokay()`,
+## Support for other login mechanisms
+As well as PAM, xrdp supports login via *BSD `auth_userokay()`,
 direct password file access and raw kerberos. These will continue to be
 supported as alternatives to PAM.
 
-An additional authentication mechanism which will be added is 'UDS
-authentication'. UDS in this context means 'Unix Domain Socket'. Commit
+An additional login mechanism which will be added is 'UDS
+login'. UDS in this context means 'Unix Domain Socket'. Commit
 [dd4abcb2](https://github.com/neutrinolabs/xrdp/commit/dd4abcb27a741b91b311e7615a2be191cf376fa8) moved the sesman connection from
 a TCP socket to a Unix Domain Socket. As a result, it is now possible
 to query the credentials of the other end of a sesman socket connection
@@ -478,8 +493,8 @@ directly, using the `getpeereid()` socket call. This can greatly simplify
 the interface used by the xrdp-sesadmin utility, as the user will no longer
 need to supply a username and password to use this utility.
 
-Sesman will need to support UDS authentication regardless of whether or
-not PAM authentication is supported. Consequently it is also considered
+Sesman will need to support UDS login regardless of whether or
+not PAM login is supported. Consequently it is also considered
 in this document in separate sequence diagrams.
 
 ## xrdp-sesrun
@@ -488,11 +503,11 @@ The `xrdp-sesrun` utility will require updating to use these dataflows. In the d
 This utility can then be used as a diagnostic for the dataflows below.
 
 ## xrdp-sesadmin
-This utility will be updated in the short term to use UDS authentication, so
+This utility will be updated in the short term to use UDS login, so
 the user has a simple way to query sesman state.
 
 ## File descriptors
-While authenticating the user via PAM, it will be necessary for both sesman
+While logging in the user via PAM, it will be necessary for both sesman
 and sdriver to communicate with xrdp at different times.
 
 In the initial release of the architecture, this will be achieved by the file
@@ -529,7 +544,7 @@ It is responsible for:-
 There is a single master instance of this process running on a system, plus a separate forked process for each active xrdp connection.
 
 It is responsible for:-
-- User interation during the authentication phase
+- User interation during the logging in phase
 - Managing connections
 - Fowarding/converting data between the RDP client, the backend X server and chansrv.
 
@@ -540,13 +555,13 @@ The following diagrams show the interactions between xrdp, sesman,the session dr
 Interactions will generally follow the following three stages:-
 
 1) A connection phase, where xrdp connects to sesman/sdriver
-2) An authentication phase where authentications are attempted and re-attempted
-3) A command phase, where a command is executed for the authenticated user.
+2) A logging in phase where the user is authenticated and authorized.
+3) A command phase, where a command is executed for the logged in user.
 
 ## PAM conversation
 Several of these dataflows contain a reference to a PAM conversation.
 
-The conversation happens between the xrdp process (which is responsible for prompting the user) and the PAM stack which authenticates the user with the system.
+The conversation happens between the xrdp process (which is responsible for prompting the user) and the PAM stack which logs the user in to the system.
 
 The sdriver process acts as a middle-man between these two actors as follows:-
 [[images/pam-conversation.png]]
@@ -554,20 +569,20 @@ The sdriver process acts as a middle-man between these two actors as follows:-
 ## Connection phase
 [[images/connect.png]]
 
-## Authentication phase
-### UDS Authentication
-#### Failed UDS Authentication
-[[images/uds-auth-fail.png]]
+## Login phase
+### UDS Login
+#### Failed UDS Login
+[[images/uds-login-fail.png]]
 
-#### Successful UDS Authentication
-[[images/uds-auth-ok.png]]
+#### Successful UDS Login
+[[images/uds-login-ok.png]]
 
-### PAM Authentication
-### Failed PAM Authentication
-[[images/pam-auth-fail.png]]
+### PAM Login
+### Failed PAM Login
+[[images/pam-login-fail.png]]
 
-### Successful PAM Authentication
-[[images/pam-auth-ok.png]]
+### Successful PAM Login
+[[images/pam-login-ok.png]]
 
 ## Command phase
 ### Connect session (new session started)
@@ -593,14 +608,24 @@ This also illustrates that SCP messages:-
 [[images/list-sessions.png]]
 
 ## Other dataflows
-### xrdp done
-This dataflow is also by `xrdp` (or `xrdp-sesadmin`) to close the link to `sdriver`, provided a 'connect session' command has not been sent.
+### logout
+This dataflow is also by `xrdp` (or `xrdp-sesadmin`) to log a user out.
 
-[[images/xrdp-done.png]]
+This can be used for simply authenticating a user without a session (i.e. when using xrdp as a VNC/RDP proxy)
+
+[[images/logout.png]]
+
+### close connection
+This dataflow is also by `xrdp` (or `xrdp-sesadmin`) before closing a
+connection.
+
+'sesman' can use this as an indicator not to log errors when the connection closes.
+
+[[images/close-connection.png]]
 
 # Overview
 This diagram shows a complete overview of an xrdp session, including the RDP client. The session has these characteristics:-
-- Authentication happens on first go
+- Login is successful with no retries
 - A new session is started
 - the client remains connected for the whole of the session.
 [[images/overview.png]]
