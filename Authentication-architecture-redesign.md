@@ -13,6 +13,7 @@ This page summarises some architectural changes that will enable these features:
 |18-May-2022 | PAM conversation extracted as separate dataflow, and implementation details added. |
 |6-Sep-2022 | Clarifications - no changes |
 |21-Nov-2022 | Use 'login' rather than 'authenticate'. Clarify multiple UDS logins are unsupported. Replace 'xrdp done' with 'logout' and 'close connection'. |
+|11-Jan-2023 | Specify file descriptor passing |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
@@ -56,23 +57,21 @@ activate sesman
 xrdp -> sesman : Login using PAM
 create sdriver
 activate sdriver
-sesman -> sdriver: fork and send file descriptor
-sesman -> sdriver: Login using PAM
-note over sdriver : sdriver is now responsible for xrdp communication
+sesman -> sdriver: fork and set up a communications link
+sesman -> sdriver: Login using PAM with this xrdp file descriptor
+sesman -X sesman : Sesman closes xrdp file descriptor copy.
 
 ref over xrdp, sdriver, pam : PAM Conversation
 
-sesman <- sdriver : Login result success
-note over sesman : sesman is now responsible for xrdp communication
+sesman <- sdriver : Login result success, + xrdp file descriptor
+sdriver -X sdriver : sdriver closes file descriptor copy
 xrdp   <- sesman  : Login result success
 
 === New session ===
 
 xrdp -> sesman : Connect to session
-note over sesman : sesman picks a suitable display number
-sesman -> sdriver : Start session on display D
+sesman -> sdriver : Start session on display D + xrdp file descriptor
 sesman -X sesman : sesman closes xrdp file descriptor copy
-note over sdriver : sdriver is now responsible for xrdp communication
 deactivate sesman
 
 sdriver -> x: fork
@@ -87,7 +86,6 @@ wm -> x: connect
 xrdp <- sdriver : Session started OK on display D
 xrdp -X xrdp : xrdp closes the file descriptor to sesman/sdriver
 sdriver -X sdriver : sdriver closes xrdp file descriptor copy
-note over sesman, sdriver : No more direct messages are exchanged with xrdp
 sdriver -> sdriver: wait for window manager process to terminate
 deactivate sdriver
 
@@ -229,17 +227,16 @@ xrdp -> sesman : Login using PAM
 alt If sdriver not active for connection
   create sdriver
   activate sdriver
-  sesman -> sdriver : xrdp file descriptor copy (by fork, or message)
+  sesman -> sdriver : fork and set up a communications link
 end
-sesman -> sdriver : Login using PAM
-note over sdriver : sdriver is now responsible for xrdp communication
+sesman -> sdriver: Login using PAM with this xrdp file descriptor
+sesman -X sesman : Sesman closes xrdp file descriptor copy.
 deactivate sesman
 
 ref over xrdp, sdriver, pam : PAM Conversation
 sesman <- sdriver : Login result fail
 activate sesman
 deactivate sdriver
-note over sesman : sesman is now responsible for xrdp communication
 xrdp   <- sesman  : Login result fail
 note over sesman: Login result fail message contains a retry flag
 alt sesman detects MaxLoginRetryLimit reached (#1739)
@@ -249,7 +246,6 @@ alt sesman detects MaxLoginRetryLimit reached (#1739)
   destroy xrdp
   activate sdriver
   sesman -X sdriver : Closes sdriver connection
-  sdriver -X sdriver : sdriver closes xrdp file descriptor copy
   sdriver -> sdriver : sdriver exits
   destroy sdriver
 
@@ -273,18 +269,18 @@ activate xrdp
 activate sesman
 
 xrdp -> sesman : Login using PAM
-alt If sdriver not active
+alt If sdriver not active for connection
   create sdriver
   activate sdriver
-  sesman -> sdriver : xrdp file descriptor copy (by fork, or message)
+  sesman -> sdriver : fork and set up a communications link
 end
-sesman -> sdriver : Login using PAM
-note over sdriver : sdriver is now responsible for xrdp communication
+sesman -> sdriver: Login using PAM with this xrdp file descriptor
+sesman -X sesman : Sesman closes xrdp file descriptor copy.
 
 ref over xrdp, sdriver, pam : PAM Conversation
-sesman <- sdriver : Login result success
+sesman <- sdriver : Login result success, + xrdp file descriptor
 sdriver -X sdriver : sdriver closes xrdp file descriptor copy
-note over sesman : sesman is now responsible for xrdp communication
+deactivate striver
 xrdp   <- sesman  : Login result success
 
 @enduml
@@ -306,15 +302,14 @@ activate sesman
 activate pam
 
 xrdp -> sesman : Connect to session
-alt If sdriver not active
+alt If sdriver not active for connection
   create sdriver
   activate sdriver
-  sesman -> sdriver : xrdp file descriptor copy (by fork, or message)
+  sesman -> sdriver : fork and set up a communications link
 end
 note over sesman : sesman picks a suitable display number
-sesman -> sdriver : Start session on display D
+sesman -> sdriver : Start session on display D with this xrdp file descriptor
 sesman -X sesman : sesman closes xrdp file descriptor copy
-note over sdriver : sdriver is now responsible for xrdp communication
 deactivate sesman
 sdriver -> pam : pam_open_session()
 sdriver -> wmsession : Sdriver forks session processes on display D
@@ -344,7 +339,11 @@ note over sesman: Sesman finds an already active session
 xrdp <- sesman: Connect to display D
 xrdp -X xrdp : xrdp closes the file descriptor to sesman
 sesman -X sesman : sesman closes xrdp file descriptor
-note over sesman, sdriver : No more direct messages are exchanged with xrdp
+alt If sdriver was activated to authenticate user
+  sesman -> sdriver : Closedown
+  sdriver -X sdriver : sdriver exits
+  destroy sdriver
+end
 
 @enduml
 
@@ -387,7 +386,6 @@ sesman -> sesman: remove session from list of active sessions
 @startuml list-sessions
 participant xrdp
 participant sesman
-participant sdriver
 
 ref over xrdp, sesman : This is preceded by a successful login sequence
 
@@ -419,11 +417,13 @@ activate pam
 ref over xrdp, sesman, sdriver, pam : This is preceded by a successful login sequence
 
 xrdp -> sesman : xrdp sends logout message
-sesman -> sdriver : logout
-sdriver -> pam : pam_close_session() / pam_end() as appropriate
+alt If sdriver was activated to authenticate user
+  sesman -> sdriver : Closedown
+  sdriver -> pam : pam_close_session() / pam_end() as appropriate
+  sdriver -X sdriver : sdriver exits
+  sesman X- sdriver : sdriver closes sesman connection and exits
+  destroy sdriver
 destroy pam
-sesman X- sdriver : sdriver closes sesman connection and exits
-destroy sdriver
 sesman -> sesman: remove any state data\nrelating to sdriver process
 
 @enduml
@@ -458,7 +458,7 @@ See https://github.com/neutrinolabs/xrdp/discussions/1961
 ## Login
 This encompasses both 'authentication' (who the user is) and 'authorization' (what the user is allowed to do).
 
-Early versions of this page used 'authentication' or 'auth' in an unlear way. These uses have been replaced with 'login'.
+Early versions of this page used 'authentication' or 'auth' in an unclear way. These uses have been replaced with 'login'.
 
 ## Session
 Session is a word which has become somewhat overloaded in computing.
@@ -480,22 +480,13 @@ This process is also a good place to incorporate other logic relating to a singl
 
 # Other notes
 ## Support for other login mechanisms
+Since [#2472](https://github.com/neutrinolabs/xrdp/pull/2472) was merged, sesman supports UDS-based logins (regardless of whether or
+not PAM login is supported). Consequently alse logins are also considered
+in this document in separate sequence diagrams.
+
 As well as PAM, xrdp supports login via *BSD `auth_userokay()`,
 direct password file access and raw kerberos. These will continue to be
 supported as alternatives to PAM.
-
-An additional login mechanism which will be added is 'UDS
-login'. UDS in this context means 'Unix Domain Socket'. Commit
-[dd4abcb2](https://github.com/neutrinolabs/xrdp/commit/dd4abcb27a741b91b311e7615a2be191cf376fa8) moved the sesman connection from
-a TCP socket to a Unix Domain Socket. As a result, it is now possible
-to query the credentials of the other end of a sesman socket connection
-directly, using the `getpeereid()` socket call. This can greatly simplify
-the interface used by the xrdp-sesadmin utility, as the user will no longer
-need to supply a username and password to use this utility.
-
-Sesman will need to support UDS login regardless of whether or
-not PAM login is supported. Consequently it is also considered
-in this document in separate sequence diagrams.
 
 ## xrdp-sesrun
 The `xrdp-sesrun` utility will require updating to use these dataflows. In the diagrams below, simply substitute `xrdp-sesman` for `xrdp`. Additionally, code will need to be added to `xrdp-sesman` to interact with the user at the terminal.
@@ -503,28 +494,18 @@ The `xrdp-sesrun` utility will require updating to use these dataflows. In the d
 This utility can then be used as a diagnostic for the dataflows below.
 
 ## xrdp-sesadmin
-This utility will be updated in the short term to use UDS login, so
-the user has a simple way to query sesman state.
+This utility has been updated to use UDS login ([#2472](https://github.com/neutrinolabs/xrdp/pull/2472)), so the user has a simple way to query sesman state.
 
 ## File descriptors
 While logging in the user via PAM, it will be necessary for both sesman
 and sdriver to communicate with xrdp at different times.
 
-In the initial release of the architecture, this will be achieved by the file
-descriptor being passed by sesman to sdriver via a fork() system call. The
-sequence diagrams below will contain notes to say which process is allowed to
-talk to xrdp at any one time.
+PR [#2494](https://github.com/neutrinolabs/xrdp/pull/2494) adds file descriptor
+passing to the libipm middleware used by xrdp. This allows the file descriptor
+from xrdp to be passed back and forth between these processes in a natural
+way.
 
-It is envisaged that later versions of this architecture will need to maintain
-a permanent connection between sdriver and xrdp. This may be best achieved
-by passing file descriptors between processes. At this point, the existing
-interactions can be altered so that only one process has an active link to xrdp
-at any one time.
-
-As a further note on this, passing file descriptors between processes is
-most simply achieved by updating libipm to support the 'h' type detailed
-in the D-BUS specification.
-
+Using this facility is assumed in this document.
 # Process Responsibilities
 ## xrdp-sesman
 There is a single instance of this process running on a system.
@@ -631,8 +612,9 @@ This diagram shows a complete overview of an xrdp session, including the RDP cli
 [[images/overview.png]]
 
 # Implementation details
-The current proposal is to implement the above architecture within the lifetime of the xrdp release series follows 0.9.x. This may be 0.10.x, but at the time of writing that has yet to be decided.
+The current proposal is to implement the above architecture within the lifetime of the 1.x.x xrdp release series.
 
 The initial release of the architecture will not contain an implementation of
-the PAM conversation - the existing non-interactive PAM handshake will be retained
+the PAM conversation - the existing non-interactive PAM handshake will be retained.
+
 The PAM conversation requires interactive elements to be added to xrdp and xrdp-sesrun, and is likely to be complex. Implementing this aspect may delay availability of the initial release. Once the basic architecture is in place, implementation of the conversation can be added at a slower pace.
