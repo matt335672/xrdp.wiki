@@ -14,6 +14,7 @@ This page summarises some architectural changes that will enable these features:
 |6-Sep-2022 | Clarifications - no changes |
 |21-Nov-2022 | Use 'login' rather than 'authenticate'. Clarify multiple UDS logins are unsupported. Replace 'xrdp done' with 'logout' and 'close connection'. |
 |11-Jan-2023 | Specify file descriptor passing |
+|17-Jan-2023 | Replace sdriver with sesexec |
 
 ## Diagrams
 This page contains some embedded [PlantUML](https://plantuml.com/) diagrams, the source of which is in the dropdown below.
@@ -31,7 +32,7 @@ participant "Rdp Client" AS client
 participant "Xrdp" AS xrdpListner
 collections "xrdp per client" AS xrdp 
 participant "Session Manager (xrdp-sesman)" AS sesman
-collections "Session Driver" AS sdriver
+collections "Session Executive" AS sesexec
 participant "PAM" AS pam
 participant "Window Manager" AS wm
 participant "X Server" AS x
@@ -55,39 +56,39 @@ activate sesman
 == Login ==
 
 xrdp -> sesman : Login using PAM
-create sdriver
-activate sdriver
-sesman -> sdriver: fork and set up a communications link
-sesman -> sdriver: Login using PAM with this xrdp file descriptor
+create sesexec
+activate sesexec
+sesman -> sesexec: fork and set up a communications link
+sesman -> sesexec: Login using PAM with this xrdp file descriptor
 sesman -X sesman : Sesman closes xrdp file descriptor copy.
 
-ref over xrdp, sdriver, pam : PAM Conversation
+ref over xrdp, sesexec, pam : PAM Conversation
 
-sesman <- sdriver : Login result success, + xrdp file descriptor
-sdriver -X sdriver : sdriver closes file descriptor copy
+sesman <- sesexec : Login result success, + xrdp file descriptor
+sesexec -X sesexec : sesexec closes file descriptor copy
 xrdp   <- sesman  : Login result success
 
 === New session ===
 
 xrdp -> sesman : Connect to session
-sesman -> sdriver : Start session on display D + xrdp file descriptor
+sesman -> sesexec : Start session on display D + xrdp file descriptor
 sesman -X sesman : sesman closes xrdp file descriptor copy
 deactivate sesman
 
-sdriver -> x: fork
+sesexec -> x: fork
 activate x
-sdriver -> chansrv: fork
+sesexec -> chansrv: fork
 activate chansrv
 chansrv -> x: connect
-sdriver -> wm: fork
+sesexec -> wm: fork
 activate wm
 wm -> x: connect
 
-xrdp <- sdriver : Session started OK on display D
-xrdp -X xrdp : xrdp closes the file descriptor to sesman/sdriver
-sdriver -X sdriver : sdriver closes xrdp file descriptor copy
-sdriver -> sdriver: wait for window manager process to terminate
-deactivate sdriver
+xrdp <- sesexec : Session started OK on display D
+xrdp -X xrdp : xrdp closes the file descriptor to sesman/sesexec
+sesexec -X sesexec : sesexec closes xrdp file descriptor copy
+sesexec -> sesexec: wait for window manager process to terminate
+deactivate sesexec
 
 xrdp -> x: connect \n[lib_mod_connect(/xrdp/xup/xup.c)]
 xrdp -> chansrv: connect
@@ -113,29 +114,29 @@ note right of wm
 end note
 
 destroy wm
-wm -> sdriver: window manager terminated
-activate sdriver
+wm -> sesexec: window manager terminated
+activate sesexec
 
-sdriver -> x: send SIGTERM
-sdriver -> x: wait for X server process to terminate
+sesexec -> x: send SIGTERM
+sesexec -> x: wait for X server process to terminate
 xrdp <- x : X server closes connection
 xrdp -> client: disconnect
 destroy x
 destroy xrdp
 destroy client
-sdriver <- x: X server terminated
+sesexec <- x: X server terminated
 
-sdriver -> chansrv: send SIGTERM
-sdriver -> chansrv: wait for channel server to terminate
+sesexec -> chansrv: send SIGTERM
+sesexec -> chansrv: wait for channel server to terminate
 destroy chansrv
-sdriver <- chansrv: Channel server terminated
+sesexec <- chansrv: Channel server terminated
 
-sdriver -> pam: end PAM session
+sesexec -> pam: end PAM session
 destroy pam
 
-sdriver -> sdriver: clean up sockets
-destroy sdriver
-sdriver -> sesman: Xrdp-Session terminated
+sesexec -> sesexec: clean up sockets
+destroy sesexec
+sesexec -> sesman: Xrdp-Session terminated
 activate sesman
 sesman -> sesman: remove session from list of active sessions \n[sig_sesman_session_end(/xrdp/sesman/sig.c)]
 deactivate sesman
@@ -192,21 +193,21 @@ xrdp <- sesman : Login result success
 
 @startuml pam-conversation
   participant xrdp
-  participant sdriver
+  participant sesexec
   participant "PAM" AS pam
 
   activate xrdp
-  activate sdriver
+  activate sesexec
   activate pam
-  sdriver -> pam: pam_start()
-  sdriver <- pam : pam_conv() callback 1
-  xrdp <- sdriver : PAM prompt 1
-  xrdp -> sdriver : PAM response 1
+  sesexec -> pam: pam_start()
+  sesexec <- pam : pam_conv() callback 1
+  xrdp <- sesexec : PAM prompt 1
+  xrdp -> sesexec : PAM response 1
   ... Some messages ...
-  sdriver <- pam : pam_conv() callback n
-  xrdp <- sdriver : PAM prompt n
-  xrdp -> sdriver : PAM response n
-  sdriver <- pam : login result (success/fail)
+  sesexec <- pam : pam_conv() callback n
+  xrdp <- sesexec : PAM prompt n
+  xrdp -> sesexec : PAM response n
+  sesexec <- pam : login result (success/fail)
   destroy pam
 
 @enduml
@@ -217,26 +218,26 @@ xrdp <- sesman : Login result success
 @startuml pam-login-fail
 participant xrdp
 participant sesman
-participant sdriver
+participant sesexec
 participant "PAM" AS pam
 
 activate xrdp
 activate sesman
 
 xrdp -> sesman : Login using PAM
-alt If sdriver not active for connection
-  create sdriver
-  activate sdriver
-  sesman -> sdriver : fork and set up a communications link
+alt If sesexec not active for connection
+  create sesexec
+  activate sesexec
+  sesman -> sesexec : fork and set up a communications link
 end
-sesman -> sdriver: Login using PAM with this xrdp file descriptor
+sesman -> sesexec: Login using PAM with this xrdp file descriptor
 sesman -X sesman : Sesman closes xrdp file descriptor copy.
 deactivate sesman
 
-ref over xrdp, sdriver, pam : PAM Conversation
-sesman <- sdriver : Login result fail
+ref over xrdp, sesexec, pam : PAM Conversation
+sesman <- sesexec : Login result fail
 activate sesman
-deactivate sdriver
+deactivate sesexec
 xrdp   <- sesman  : Login result fail
 note over sesman: Login result fail message contains a retry flag
 alt sesman detects MaxLoginRetryLimit reached (#1739)
@@ -244,10 +245,10 @@ alt sesman detects MaxLoginRetryLimit reached (#1739)
   xrdp   X- sesman  : Sesman closes connection
   note over xrdp: xrdp checks retry flag and exits
   destroy xrdp
-  activate sdriver
-  sesman -X sdriver : Closes sdriver connection
-  sdriver -> sdriver : sdriver exits
-  destroy sdriver
+  activate sesexec
+  sesman -X sesexec : Closes sesexec connection
+  sesexec -> sesexec : sesexec exits
+  destroy sesexec
 
 else limit not reached
   note over xrdp
@@ -262,25 +263,25 @@ end
 @startuml pam-login-ok
 participant xrdp
 participant sesman
-participant sdriver
+participant sesexec
 participant "PAM" AS pam
 
 activate xrdp
 activate sesman
 
 xrdp -> sesman : Login using PAM
-alt If sdriver not active for connection
-  create sdriver
-  activate sdriver
-  sesman -> sdriver : fork and set up a communications link
+alt If sesexec not active for connection
+  create sesexec
+  activate sesexec
+  sesman -> sesexec : fork and set up a communications link
 end
-sesman -> sdriver: Login using PAM with this xrdp file descriptor
+sesman -> sesexec: Login using PAM with this xrdp file descriptor
 sesman -X sesman : Sesman closes xrdp file descriptor copy.
 
-ref over xrdp, sdriver, pam : PAM Conversation
-sesman <- sdriver : Login result success, + xrdp file descriptor
-sdriver -X sdriver : sdriver closes xrdp file descriptor copy
-deactivate striver
+ref over xrdp, sesexec, pam : PAM Conversation
+sesman <- sesexec : Login result success, + xrdp file descriptor
+sesexec -X sesexec : sesexec closes xrdp file descriptor copy
+deactivate sesexec
 xrdp   <- sesman  : Login result success
 
 @enduml
@@ -291,33 +292,33 @@ xrdp   <- sesman  : Login result success
 
 participant xrdp
 participant sesman
-participant sdriver
+participant sesexec
 participant "PAM" AS pam
 participant "Session Processes" AS wmsession
 
-ref over xrdp, sesman, sdriver, pam : This is preceded by a successful login sequence
+ref over xrdp, sesman, sesexec, pam : This is preceded by a successful login sequence
 
 activate xrdp
 activate sesman
 activate pam
 
 xrdp -> sesman : Connect to session
-alt If sdriver not active for connection
-  create sdriver
-  activate sdriver
-  sesman -> sdriver : fork and set up a communications link
+alt If sesexec not active for connection
+  create sesexec
+  activate sesexec
+  sesman -> sesexec : fork and set up a communications link
 end
 note over sesman : sesman picks a suitable display number
-sesman -> sdriver : Start session on display D with this xrdp file descriptor
+sesman -> sesexec : Start session on display D with this xrdp file descriptor
 sesman -X sesman : sesman closes xrdp file descriptor copy
 deactivate sesman
-sdriver -> pam : pam_open_session()
-sdriver -> wmsession : Sdriver forks session processes on display D
+sesexec -> pam : pam_open_session()
+sesexec -> wmsession : sesexec forks session processes on display D
 activate wmsession
-xrdp <- sdriver : Session started OK on display D
-xrdp -X xrdp : xrdp closes the file descriptor to sesman/sdriver
-sdriver -X sdriver : sdriver closes xrdp file descriptor copy
-note over sesman, sdriver : No more direct messages are exchanged with xrdp
+xrdp <- sesexec : Session started OK on display D
+xrdp -X xrdp : xrdp closes the file descriptor to sesman/sesexec
+sesexec -X sesexec : sesexec closes xrdp file descriptor copy
+note over sesman, sesexec : No more direct messages are exchanged with xrdp
 
 @enduml
 
@@ -326,12 +327,12 @@ note over sesman, sdriver : No more direct messages are exchanged with xrdp
 @startuml samesession
 participant xrdp
 participant sesman
-participant sdriver
+participant sesexec
 
-ref over xrdp, sesman, sdriver : This is preceded by a successful login sequence
+ref over xrdp, sesman, sesexec : This is preceded by a successful login sequence
 
 activate xrdp
-activate sdriver
+activate sesexec
 activate sesman
 
 xrdp -> sesman : Connect to session
@@ -339,10 +340,10 @@ note over sesman: Sesman finds an already active session
 xrdp <- sesman: Connect to display D
 xrdp -X xrdp : xrdp closes the file descriptor to sesman
 sesman -X sesman : sesman closes xrdp file descriptor
-alt If sdriver was activated to authenticate user
-  sesman -> sdriver : Closedown
-  sdriver -X sdriver : sdriver exits
-  destroy sdriver
+alt If sesexec was activated to authenticate user
+  sesman -> sesexec : Closedown
+  sesexec -X sesexec : sesexec exits
+  destroy sesexec
 end
 
 @enduml
@@ -353,29 +354,29 @@ end
 
 participant xrdp
 participant sesman
-participant sdriver
+participant sesexec
 participant "PAM" AS pam
 participant "Session Processes" AS wmsession
 
-ref over xrdp, sesman, sdriver, pam, wmsession : This is preceded by connect session
+ref over xrdp, sesman, sesexec, pam, wmsession : This is preceded by connect session
 
 activate xrdp
-activate sdriver
+activate sesexec
 activate pam
 activate wmsession
 
 xrdp -> wmsession : xrdp connects to session
 ... Session runs ...
-sdriver <- wmsession : User closes session
+sesexec <- wmsession : User closes session
 xrdp <- wmsession : X server exits
 destroy xrdp
 destroy wmsession
-sdriver -> pam : pam_close_session() / pam_end()
+sesexec -> pam : pam_close_session() / pam_end()
 destroy pam
 
 activate sesman
-sesman X- sdriver : sdriver closes sesman connection and exits
-destroy sdriver
+sesman X- sesexec : sesexec closes sesman connection and exits
+destroy sesexec
 
 sesman -> sesman: remove session from list of active sessions
 
@@ -406,25 +407,25 @@ end
 @startuml logout
 participant xrdp
 participant sesman
-participant sdriver
+participant sesexec
 participant "PAM" AS pam
 
 activate xrdp
 activate sesman
-activate sdriver
+activate sesexec
 activate pam
 
-ref over xrdp, sesman, sdriver, pam : This is preceded by a successful login sequence
+ref over xrdp, sesman, sesexec, pam : This is preceded by a successful login sequence
 
 xrdp -> sesman : xrdp sends logout message
-alt If sdriver was activated to authenticate user
-  sesman -> sdriver : Closedown
-  sdriver -> pam : pam_close_session() / pam_end() as appropriate
-  sdriver -X sdriver : sdriver exits
-  sesman X- sdriver : sdriver closes sesman connection and exits
-  destroy sdriver
+alt If sesexec was activated to authenticate user
+  sesman -> sesexec : Closedown
+  sesexec -> pam : pam_close_session() / pam_end() as appropriate
+  sesexec -X sesexec : sesexec exits
+  sesman X- sesexec : sesexec closes sesman connection and exits
+  destroy sesexec
 destroy pam
-sesman -> sesman: remove any state data\nrelating to sdriver process
+sesman -> sesman: remove any state data\nrelating to sesexec process
 
 @enduml
 
@@ -465,12 +466,12 @@ Session is a word which has become somewhat overloaded in computing.
 
 For the purposes of this document, 'session' encompasses the time from a successful login up until the time the user explicitly logs out of the desktop. It's more or less equivalent to a window manager session, a PAM session, or a systemd session.
 
-## Session driver
+## Session executive
 During the exploration of [#1684](https://github.com/neutrinolabs/xrdp/issues/1684), it was determined that all the PAM calls relating to a PAM session need to be made from the same single thread of execution. The lifetime of this thread needs to encompass the lifetime of the session, as it is responsible for the lifecycle management of the session.
 
 An superficially attractive idea is to incorporate this thread into the sesman process itself. There are many reasons why this isn't a great idea, but there is also at least one show-stopper; On systemd-based systems; when `pam_systemd.so` is called to start a new session, the entire process which makes the call is added to a systemd session. So the lifecycle management thread for a session needs to be in a separate process.
 
-It is proposed to call this process the *session driver* or sdriver for short. It's been difficult to find a clear term for this which won't get confused with "session manager" or "session leader", both of which are used in this name space. Other suggestions are welcome, at least until coding starts!
+It is proposed to call this process the *session executive* or sesexec for short. It's been difficult to find a clear term for this which won't get confused with "session manager" or "session leader", both of which are used in this name space. "Session driver" was used in earlier versions of this document but it doesn't abbreviate well.
 
 This process is also a good place to incorporate other logic relating to a single session:-
 - Starting the X server, window manager and chansrv processes.
@@ -498,7 +499,7 @@ This utility has been updated to use UDS login ([#2472](https://github.com/neutr
 
 ## File descriptors
 While logging in the user via PAM, it will be necessary for both sesman
-and sdriver to communicate with xrdp at different times.
+and sesexec to communicate with xrdp at different times.
 
 PR [#2494](https://github.com/neutrinolabs/xrdp/pull/2494) adds file descriptor
 passing to the libipm middleware used by xrdp. This allows the file descriptor
@@ -514,7 +515,7 @@ It is responsible for:-
 - Acting as a directory for existing xrdp sessions.
 - Allocating X servers for new xrdp sessions.
 
-## xrdp-sdriver
+## xrdp-sesexec
 There is an instance of this process running for each xrdp session on a system.
 It is responsible for:-
 - Starting and stopping session executables (X server, window manager and chansrv)
@@ -531,11 +532,11 @@ It is responsible for:-
 
 
 # Data flows
-The following diagrams show the interactions between xrdp, sesman,the session driver (sdriver) and the PAM stack
+The following diagrams show the interactions between xrdp, sesman,the session executive (sesexec) and the PAM stack
 
 Interactions will generally follow the following three stages:-
 
-1) A connection phase, where xrdp connects to sesman/sdriver
+1) A connection phase, where xrdp connects to sesman/sesexec
 2) A logging in phase where the user is authenticated and authorized.
 3) A command phase, where a command is executed for the logged in user.
 
@@ -544,7 +545,7 @@ Several of these dataflows contain a reference to a PAM conversation.
 
 The conversation happens between the xrdp process (which is responsible for prompting the user) and the PAM stack which logs the user in to the system.
 
-The sdriver process acts as a middle-man between these two actors as follows:-
+The sesexec process acts as a middle-man between these two actors as follows:-
 [[images/pam-conversation.png]]
 
 ## Connection phase
