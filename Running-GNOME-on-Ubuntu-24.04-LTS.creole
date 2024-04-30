@@ -61,7 +61,7 @@ ERRFILE=$HOME/.xsession-errors
 
 using_gnome=
 if [ -e "$USERXSESSION" ] || [ -e "$ALTUSERXSESSION" ]; then
-	; # User has specified their own session
+	: # User has specified their own session
 
 elif [ -e /usr/bin/x-session-manager ]; then
 	case "$(readlink -f /usr/bin/x-session-manager)" in
