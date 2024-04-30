@@ -61,24 +61,24 @@ ERRFILE=$HOME/.xsession-errors
 
 using_gnome=
 if [ -e "$USERXSESSION" ] || [ -e "$ALTUSERXSESSION" ]; then
-    ; # User has specified their own session
+	; # User has specified their own session
 
 elif [ -e /usr/bin/x-session-manager ]; then
-        case "$(readlink -f /usr/bin/x-session-manager)" in
-                */gnome-session) using_gnome=1
-        esac
+	case "$(readlink -f /usr/bin/x-session-manager)" in
+		*/gnome-session) using_gnome=1
+	esac
 fi
 
 if [ -n "$using_gnome" ]; then
 # Use the Ubuntu-GNOME spin
-        export DESKTOP_SESSION=ubuntu-xorg
-        export XDG_SESSION_DESKTOP="$DESKTOP_SESSION"
-        export XDG_CONFIG_DIRS=/etc/xdg/xdg-ubuntu-xorg:/etc/xdg
-        export XDG_CURRENT_DESKTOP=ubuntu:GNOME
-        export XDG_DATA_DIRS=/usr/share/"$DESKTOP_SESSION":/usr/share/gnome:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop
-        export GNOME_SHELL_SESSION_MODE=ubuntu
-        exec >"$ERRFILE" 2>&1
-        exec /usr/bin/gnome-session --session=ubuntu
+	export DESKTOP_SESSION=ubuntu-xorg
+	export XDG_SESSION_DESKTOP="$DESKTOP_SESSION"
+	export XDG_CONFIG_DIRS=/etc/xdg/xdg-ubuntu-xorg:/etc/xdg
+	export XDG_CURRENT_DESKTOP=ubuntu:GNOME
+	export XDG_DATA_DIRS=/usr/share/"$DESKTOP_SESSION":/usr/share/gnome:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop
+	export GNOME_SHELL_SESSION_MODE=ubuntu
+	exec >"$ERRFILE" 2>&1
+	exec /usr/bin/gnome-session --session=ubuntu
 fi
 ```
 
