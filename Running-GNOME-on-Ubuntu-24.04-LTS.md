@@ -45,14 +45,14 @@ Also note that the `/etc/xrdp/startm.sh` provided by the `xrdp` installation is 
 # Solution
 The solution is to edit `/etc/xrdp/startwm.sh` on Ubuntu and run a GNOME Ubuntu session if GNOME is set as the default desktop.
 
-Locate these files in `/etc/xrdp/startwm.sh`:-
+Locate these lines at the end of `/etc/xrdp/startwm.sh`:-
 
 ```sh
 test -x /etc/X11/Xsession && exec /etc/X11/Xsession
 exec /bin/sh /etc/X11/Xsession
 ```
 
-Immediately before these lines, add these blocks:-
+Immediately BEFORE these lines, add these blocks:-
 
 ```sh
 using_gnome=
