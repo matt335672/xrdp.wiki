@@ -36,9 +36,11 @@ When attempting to use GNOME out-of-the-box over xrdp on Ubuntu 24.04 LTS, the f
    ```
 
 # Analysis
-The generic X11 startup scripts used by xrdp to start a session are attempting to start a vanilla GNOME session rather than the customized Ubuntu GNOME session used on the desktop. This has been noted in the past - see [#1723](https://github.com/neutrinolabs/xrdp/issues/1723) and [#2522](https://github.com/neutrinolabs/xrdp/issues/2522). This session type will not be tested before delivery in the same way as the Ubuntu GNOME session, as it cannot be selected from the normal graphical login screen.
+The generic X11 startup scripts used by xrdp to start a session are attempting to start a vanilla GNOME session rather than the customized Ubuntu GNOME session used on the desktop. This has been noted in the past - see [#1723](https://github.com/neutrinolabs/xrdp/issues/1723) and [#2522](https://github.com/neutrinolabs/xrdp/issues/2522).
 
-Also note that the `/etc/xrdp/startm.sh` provided by the `xrdp` installation is customised by the Debian team rather than the Ubuntu team.
+This session type will not be tested before delivery in the same way as the Ubuntu GNOME session, as it cannot be selected from the normal graphical login screen.
+
+Also note that the `/etc/xrdp/startm.sh` provided by the `xrdp` installation is customised by the Debian team rather than the Ubuntu team. The Ubuntu team make no further changes to this script for Ubuntu support.
 
 # Solution
 The solution is to edit `/etc/xrdp/startwm.sh` on Ubuntu and run a GNOME Ubuntu session if GNOME is set as the default desktop.
