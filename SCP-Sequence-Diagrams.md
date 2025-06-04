@@ -5,7 +5,15 @@ This page applies to the development version of xrdp. [Previous versions](_histo
 
 ## Changes
 The following changes have been made since v0.10.x of SCP:-
+- The old start session call is split into two calls:-
+   - Start session no longer closes the sesman connection
+   - A new connect session command is used to connect to an existing session.
+- The logout and close connection commands need updating to behave correctly if called after 'start session'
 
+The rationale of these changes is as follows:-
+- The security of the sockdir can be improved in that it no longer needs to be accessible to the xrdp process. There is an exception to this, which is if xrdp needs to connect to a chansrv process which has not been started by sesman.
+- At the moment the reconnect script is called, whether or not the client has any intention of reconnecting to the session.
+- Further changes are now possible to allow #2765 to be implemented.
 ## Description
 This page contains sequence diagrams for xrdp component interactions caused by SCP calls.
 SCP calls are made by the following components:-
@@ -50,7 +58,7 @@ SM->SE : fork and set up a communications link
 SM-)+SE: Login using this client file descriptor
 SM-)SM : Sesman closes client file descriptor copy.
 deactivate SM
-note over C,SE: sesexec and client can exchange further messages.This might be<br/>to implement a PAM dialogue, or to handle login retries up to `MaxLoginRetry`
+note over C,SE: sesexec and client can exchange further messages. This might be<br/>to implement a PAM dialogue, or to handle login retries up to `MaxLoginRetry`
 SE-)-SM : Login result (contains client file descriptor)
 activate SM
 SE-)SE : sesexec closes client file descriptor copy
@@ -72,7 +80,7 @@ participant SM as sesman
 participant SE as sesexec
 C-)+SM : Logout
 
-Alt if a sesexec process exists for this login
+Alt if a sesexec process without a session exists for this login
 SM-)SE : Send logout request
 destroy SE
 SM-)SE : sesman closes sesexec connection
@@ -91,7 +99,7 @@ participant SE as sesexec
 C-)+SM : Close connection
 destroy client
 
-Alt if a sesexec process exists for this login
+Alt if a sesexec process without a session exists for this login
 destroy SE
 SM-)SE : sesman closes sesexec connection
 end
@@ -105,7 +113,7 @@ sequenceDiagram
 actor C as client
 participant SM as sesman
 
-C-)+SM : Create sockdir
+C-)+SM : Create sockdir for the authenticated user
 SM-)-C : Sockdir creation response
 ```
 ## List sessions command
@@ -132,7 +140,7 @@ actor C as client
 participant SM as sesman
 
 C-)+SM: Create session
-SM-)-C: Session details
+SM-)-C: Session GUID
 ```
 ### Start a new session
 
@@ -154,8 +162,33 @@ activate SE
 SE-)SM: Create session result
 deactivate SE
 activate SM
-SM-)-C: Session details
-
-
+SM-)-C: Session GUID
 ```
 
+## Connect session command
+This follows a create session call, and is used to get file descriptors for the X server and chansrv.
+
+Following this call, the SCP connection is closed by the server and can no longer be used.
+
+```mermaid
+sequenceDiagram
+
+actor C as client
+participant SM as sesman
+participant SE as sesman
+
+C-)+SM: Connect session (GUID)
+SM-)SE: connect session, client file descriptor is passed
+activate SE
+Alt if this is a reconnection
+SE-)SE: Run reconnect script for existing session
+end
+SM-)SM: Close client file descriptor
+deactivate SM
+SE-)SE: Connect to X server port, getting file descriptor
+SE-)SE: Connect to chansrv, getting file descriptor
+SE-)C: Session file descriptors
+destroy C
+SE-XC : Close client file descriptor
+deactivate SE
+```
