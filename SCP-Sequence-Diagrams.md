@@ -1,6 +1,11 @@
 # Introduction
 ## Scope
-This page applies to xrdp v0.10.x
+This page applies to the development version of xrdp. [Previous versions](_history) of this page describe SCP for older versions of xrdp.
+
+
+## Changes
+The following changes have been made since v0.10.x of SCP:-
+
 ## Description
 This page contains sequence diagrams for xrdp component interactions caused by SCP calls.
 SCP calls are made by the following components:-
@@ -84,6 +89,7 @@ participant SM as sesman
 participant SE as sesexec
 
 C-)+SM : Close connection
+destroy client
 
 Alt if a sesexec process exists for this login
 destroy SE
@@ -115,29 +121,18 @@ end
 SM-)-C : list session end
 ```
 ## Create session command
-At present, following processing of a create session request, the client connection terminates unconditionally.
 
 ### Reconnect to existing session
-If an existing session exists for the user, the following sequence occurs. There will be an existing active sesexec process for the session, and potentially another was created to authenticate the user.
+If an existing session exists for the user, the following sequence occurs:-
 
 ```mermaid
 sequenceDiagram
 
 actor C as client
 participant SM as sesman
-participant SES as sesexec(session)
-participant SEA as sesexec(auth)
 
 C-)+SM: Create session
-SM-)SES: Run reconnect script for existing session
-alt if a sesexec process was started for authentication
-SM-)SEA : Send logout request
-destroy SEA
-SM-XSEA : sesman closes sesexec connection
-end
 SM-)-C: Session details
-destroy C
-SM-XC: sesman closes client connection
 ```
 ### Start a new session
 
@@ -153,12 +148,14 @@ alt if a sesexec process does not already exist for the connection
 create participant SE as sesexec
 SM->SE : fork and set up a communications link
 end
-SM-)+SE: Create session. Pass client file descriptor
-SM->SM: Close client file descriptor
+SM-)SE: Create session.
 deactivate SM
-SE-)-C: Session details
-destroy C
-SE-XC: sesexec closes client connection
+activate SE
+SE-)SM: Create session result
+deactivate SE
+activate SM
+SM-)-C: Session details
+
 
 ```
 
