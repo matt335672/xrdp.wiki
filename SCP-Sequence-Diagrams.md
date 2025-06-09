@@ -159,8 +159,10 @@ end
 SM-)SE: Create session.
 deactivate SM
 activate SE
+alt If session was created successfully
 SE-)SM : Session announce event
 SM-)SM : sesman creates session record.
+end
 SE-)SM: Create session result
 deactivate SE
 activate SM
