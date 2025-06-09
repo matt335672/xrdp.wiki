@@ -159,11 +159,15 @@ end
 SM-)SE: Create session.
 deactivate SM
 activate SE
+SE-)SM : Session announce event
+SM-)SM : sesman creates session record.
 SE-)SM: Create session result
 deactivate SE
 activate SM
 SM-)-C: Session GUID
 ```
+
+The 'session announce event' above is also used for session recovery when sesman is restarted. sesexec could communicate the session result directly to the client, but this would potentially result in a race between the client and sesman if the client immediately tries to connect to the session (see below).
 
 ## Connect session command
 This follows a create session call, and is used to get file descriptors for the X server and chansrv.
