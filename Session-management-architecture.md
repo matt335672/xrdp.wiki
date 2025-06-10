@@ -110,7 +110,7 @@ To do this:-
    # When sesman starts sesexec, you can connect to it from gdb or a 
    # graphical debugger using something like:-
    #
-   #   $ gdb /usr/local/libexec/xrdp/rdp-sesexec.prev
+   #   $ gdb /usr/local/libexec/xrdp/xrdp-sesexec.prev
    #   (gdb) target remote localhost:2159
    #   (gdb) break <whatever>
    #   (gdb) run <params>
