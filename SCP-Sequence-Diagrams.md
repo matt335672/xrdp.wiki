@@ -1,6 +1,6 @@
 # Introduction
 ## Scope
-This page applies to the development version of xrdp. [Previous versions](_history) of this page describe SCP for older versions of xrdp.
+This page applies to the development version of xrdp. [Previous versions](SCP-Sequence-Diagrams/_history) of this page describe SCP for older versions of xrdp.
 
 
 ## Changes
