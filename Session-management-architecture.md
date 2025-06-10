@@ -1,6 +1,6 @@
 # Overview
 
-This page applies to development versions of xrdp. Earlier versions of xrdp are described in [previous versions](_history) of this page.
+This page applies to development versions of xrdp. Earlier versions of xrdp are described in [previous versions](Session-management-architecture/_history) of this page.
 
 Session management is handled by two processes:-
 - `xrdp-sesexec` (or just *sesexec*) is a low-level process, responsible for the following:-
