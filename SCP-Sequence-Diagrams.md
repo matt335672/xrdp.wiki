@@ -197,11 +197,11 @@ SM-)SE: connect session, client file descriptor is passed
 activate SE
 SM-)SM: Close client file descriptor
 deactivate SM
+SE-)SE: Connect to X server port, getting file descriptor
+SE-)SE: Connect to chansrv, getting file descriptor
 Alt if this is a reconnection
 SE-)SE: Run reconnect script for existing session
 end
-SE-)SE: Connect to X server port, getting file descriptor
-SE-)SE: Connect to chansrv, getting file descriptor
 SE-)C: Session file descriptors
 destroy C
 SE-XC : Close client file descriptor
