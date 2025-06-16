@@ -179,27 +179,32 @@ The reason for this is that the 'session announce event' is also used for sessio
 ## Connect session command
 This follows a create session call, and is used to get file descriptors for the X server and chansrv.
 
-Following this call, the SCP connection is closed by the server and can no longer be used.
+Following this call, the SCP connection is closed by the server and can no longer be used. This is true for unsuccessful connections as well as successful ones.
 
 ```mermaid
 sequenceDiagram
 
 actor C as client
 participant SM as sesman
-participant SE as sesman
+participant SE as sesexec
 
 C-)+SM: Connect session (GUID)
+alt If session does not exist, or user does not match user for session
+SM-)C : Return error status
+SM-)SM: Close client file descriptor
+else
 SM-)SE: connect session, client file descriptor is passed
 activate SE
+SM-)SM: Close client file descriptor
+deactivate SM
 Alt if this is a reconnection
 SE-)SE: Run reconnect script for existing session
 end
-SM-)SM: Close client file descriptor
-deactivate SM
 SE-)SE: Connect to X server port, getting file descriptor
 SE-)SE: Connect to chansrv, getting file descriptor
 SE-)C: Session file descriptors
 destroy C
 SE-XC : Close client file descriptor
 deactivate SE
+end
 ```
