@@ -159,17 +159,22 @@ end
 SM-)SE: Create session.
 deactivate SM
 activate SE
-alt If session was created successfully
-SE-)SM : Session announce event
-SM-)SM : sesman creates session record.
-end
 SE-)SM: Create session result
 deactivate SE
 activate SM
-SM-)-C: Session GUID
+SM-)-C: Create session result (including GUID if successful)
+alt If session was created successfully
+SM-)SM : sesman creates minimal session record.
+SE-)SM : Session announce event
+SM-)SM : sesman fills in complete session record.
+end
 ```
 
-The 'session announce event' above is also used for session recovery when sesman is restarted. sesexec could communicate the session result directly to the client, but this would potentially result in a race between the client and sesman if the client immediately tries to connect to the session (see below).
+The session record is completed in two stages:-
+1) When sesexec passes back a successful session creation status, a minimal record is created containing the GUID. This allows the session to be located for a 'connect session' command.
+2) The 'session announce event' which follows immediately allows sesman to fill in the complete session record.
+
+The reason for this is that the 'session announce event' is also used for session recovery when sesman is restarted. We only have one place to change if extra data needs to be held by sesman about the session. The minimal session record avoids a race between the session announce event (from sesexec) and a connect session command (from the client).
 
 ## Connect session command
 This follows a create session call, and is used to get file descriptors for the X server and chansrv.
