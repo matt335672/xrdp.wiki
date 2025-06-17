@@ -177,7 +177,7 @@ The session record is completed in two stages:-
 The reason for this is that the 'session announce event' is also used for session recovery when sesman is restarted. We only have one place to change if extra data needs to be held by sesman about the session. The minimal session record avoids a race between the session announce event (from sesexec) and a connect session command (from the client).
 
 ## Connect session command
-This follows a create session call, and is used to get file descriptors for the X server and chansrv.
+This follows a create session call, and is used to get file descriptors for the display server and chansrv.
 
 Following this call, the SCP connection is closed by the server and can no longer be used. This is true for unsuccessful connections as well as successful ones.
 
@@ -197,8 +197,8 @@ SM-)SE: connect session, client file descriptor is passed
 activate SE
 SM-)SM: Close client file descriptor
 deactivate SM
-SE-)SE: Connect to X server port, getting file descriptor
-SE-)SE: Connect to chansrv, getting file descriptor
+SE-)SE: Connect to display server port, getting file descriptor
+SE-)SE: Connect to chansrv port, getting file descriptor
 Alt if this is a reconnection
 SE-)SE: Run reconnect script for existing session
 end
