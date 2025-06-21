@@ -7,8 +7,6 @@ The _socketdir_ contains file sockets used to link user session components toget
 
 At compile time, the directive `--with-socketdir=` can be used to set the socketdir to a suitable location for the system.
 
-This page applies to v0.10.x of xrdp. If you're using v0.9.x, consult earlier versions of this page.
-
 # Contents and permissions
 
 The directory is owned by `root:root` with permissions of 755.
