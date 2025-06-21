@@ -136,7 +136,7 @@ As an example of the above concepts, consider a client request to authenticate a
 ```mermaid
 sequenceDiagram
 client ->> sesman : [SCP] Connect
-sesman ->> sesman : Create new entry on pre-session list
+sesman ->> sesman : Create new entry on SCP list
 client ->> sesman : [SCP] Authenticate 'User1', password 'Password1'
 sesman ->> sesman : Start new sesexec instance
 sesman ->> sesexec : [EICP] Authenticate 'User1', password 'Password1'
@@ -146,7 +146,12 @@ sesexec ->> client : [SCP] User 'User1' authenticated
 sesexec ->> sesman : [EICP] Login OK
 client ->> sesman : [SCP] Start xrdp session
 sesman ->> sesexec : [EICP] Start xrdp session
-sesman ->> sesman : Move session to from 'pre-session list' to 'session list'
-sesexec ->> client : [SCP] Session started OK
-sesexec ->> sesman : [ERCP] Session started event
+sesexec ->> sesman : [EICP] Session started OK
+sesman ->> sesman : Create entry for session on 'session list'
+sesman ->> client : [SCP] Session started OK
+sesexec ->> sesman : [ERCP] Session announce event
+client ->> sesman : [SCP] Connect to xrdp session
+sesman ->> sesexec : [ERCP] connect to xrdp session
+sesexec ->> client : [SCP] Session file descriptors
+
 ```
