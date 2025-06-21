@@ -1,6 +1,6 @@
 # Introduction
 ## Scope
-This page applies to the development version of xrdp. [Previous versions](The-Socketdir-Directory/_history) of this page describe the socketdir for older versions of xrdp.
+This page applies to the development version of xrdp. [Previous versions](The-socketdir-directory/_history) of this page describe the socketdir for older versions of xrdp.
 
 ## Description
 The _socketdir_ contains file sockets used to link user session components together.
