@@ -9,6 +9,7 @@ The following changes have been made since v0.10.x of SCP:-
    - Start session no longer closes the sesman connection
    - A new connect session command is used to connect to an existing session.
 - The logout and close connection commands need updating to behave correctly if called after 'start session'
+- sesexec now has a connection to the xrdp process which can be used to detect disconnections, and (in the future) to request disconnections or implement reconnect functionality (#1443).
 
 The rationale of these changes is as follows:-
 - The security of the sockdir can be improved in that it no longer needs to be accessible to the xrdp process. There is an exception to this, which is if xrdp needs to connect to a chansrv process which has not been started by sesman.
@@ -179,14 +180,16 @@ The reason for this is that the 'session announce event' is also used for sessio
 ## Connect session command
 This follows a create session call, and is used to get file descriptors for the display server and chansrv.
 
-Following this call, the SCP connection is closed by the server and can no longer be used. This is true for unsuccessful connections as well as successful ones.
+This call is only expected to be used by the xrdp process.
+
+Following this call, the SCP connection becomes an ICP connection (Interface Control Protocol). This protocol will be documented in the near future.
 
 ```mermaid
 sequenceDiagram
-
-actor C as client
+participant C as xrdp
 participant SM as sesman
 participant SE as sesexec
+participant OC as old-xrdp
 
 C-)+SM: Connect session (GUID)
 alt If session does not exist, or user does not match user for session
@@ -197,14 +200,25 @@ SM-)SE: connect session, client file descriptor is passed
 activate SE
 SM-)SM: Close client file descriptor
 deactivate SM
+Alt if an xrdp process is already running on this session
+destroy OC
+SE-XOC: (ICP) ask the existing xrdp process to terminate
+SE-)SE: Wait 500ms.
+end
 SE-)SE: Connect to display server port, getting file descriptor
 SE-)SE: Connect to chansrv port, getting file descriptor
+SE-)SM: Client connect event
+SM-)SM: Session manager updates session database (see below)
 Alt if this is a reconnection
 SE-)SE: Run reconnect script for existing session
 end
 SE-)C: Session file descriptors
-destroy C
-SE-XC : Close client file descriptor
-deactivate SE
+SE-)SE : Change SCP connection to an ICP connection
+C-)C : Change SCP connection to an ICP connection
 end
 ```
+
+### Dataflow
+The xrdp process has a client of its own (the RDP client) which has an IP address and name. These two data items need to end up in the sesman database, where they can be extracted by a query using `xrdp-sesadmin`.
+
+xrdp is responsible for obtaining and vetting these data items. They are passed to sesman as part of the connect session message. They are then passed to sesexec, and finally back to sesman as the 'connect event' shown in the diagram above.
