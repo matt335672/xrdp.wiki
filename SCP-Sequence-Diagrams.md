@@ -182,7 +182,7 @@ This follows a create session call, and is used to get file descriptors for the 
 
 This call is only expected to be used by the xrdp process.
 
-Following this call, the SCP connection becomes an ICP connection (Interface Control Protocol). This protocol will be documented in the near future.
+Following this call, the SCP connection becomes an CCP connection (Connection Control Protocol). This protocol will be documented in the near future.
 
 ```mermaid
 sequenceDiagram
@@ -202,7 +202,7 @@ SM-)SM: Close client file descriptor
 deactivate SM
 Alt if an xrdp process is already running on this session
 destroy OC
-SE-XOC: (ICP) ask the existing xrdp process to terminate
+SE-XOC: (CCP) ask the existing xrdp process to terminate
 SE-)SE: Wait 500ms.
 end
 SE-)SE: Connect to display server port, getting file descriptor
@@ -213,8 +213,8 @@ Alt if this is a reconnection
 SE-)SE: Run reconnect script for existing session
 end
 SE-)C: Session file descriptors
-SE-)SE : Change SCP connection to an ICP connection
-C-)C : Change SCP connection to an ICP connection
+SE-)SE : Change SCP connection to a CCP connection
+C-)C : Change SCP connection to a CCP connection
 end
 ```
 
