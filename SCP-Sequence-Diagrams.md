@@ -209,16 +209,15 @@ SE-)SE: Connect to display server port, getting file descriptor
 SE-)SE: Connect to chansrv port, getting file descriptor
 SE-)SM: Client connect event
 SM-)SM: Session manager updates session database (see below)
+SE-)C: Session file descriptors
 Alt if this is a reconnection
 SE-)SE: Run reconnect script for existing session
 end
-SE-)C: Session file descriptors
 SE-)SE : Change SCP connection to a CCP connection
 C-)C : Change SCP connection to a CCP connection
 end
 ```
 
-### Dataflow
 The xrdp process has a client of its own (the RDP client) which has an IP address and name. These two data items need to end up in the sesman database, where they can be extracted by a query using `xrdp-sesadmin`.
 
 xrdp is responsible for obtaining and vetting these data items. They are passed to sesman as part of the connect session message. They are then passed to sesexec, and finally back to sesman as the 'connect event' shown in the diagram above.
